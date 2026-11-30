@@ -34,7 +34,7 @@
         "store": "ms-windows-store://pdp/?ProductId=9P8RXRGJ9SJW"
       },
       "ubuntu": {
-        "version": "1.3.0",
+        "version": "1.4.0",
         "url": "https://snapcraft.io/triofficial-race-officials",
         "snap": "triofficial-race-officials"
       }
