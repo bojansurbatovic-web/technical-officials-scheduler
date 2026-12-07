@@ -4,7 +4,7 @@
   const names = ["01-event","02-checklist","03-keyfacts","04-rules","05-loc-manual","06-loc-gantt","07-penalty-box","08-wbgt-decision","09-wbgt-forecast","10-wada"];
   const out = [];
   for (const n of names) { const r = await fetch(n + ".png", {cache: "no-store"}); out.push({name: n + ".png", buf: await r.arrayBuffer()}); }
-  if (window.opener) { window.opener.postMessage({kind: "tri-shots", files: out}, "https://appstoreconnect.apple.com", out.map(o => o.buf)); document.getElementById("s").textContent = "sent " + out.length; }
+  const t = window.opener || (window.parent !== window ? window.parent : null); if (t) { t.postMessage({kind: "tri-shots", files: out}, "https://appstoreconnect.apple.com", out.map(o => o.buf)); document.getElementById("s").textContent = "sent " + out.length; }
   else document.getElementById("s").textContent = "no opener";
 })();
 </script>
