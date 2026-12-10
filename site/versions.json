@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-10",
   "about": "Newest version of each trisport.me app per platform. The apps read this file to show an 'Update available' banner. Update the entry when a release is live in its store.",
   "apps": {
     "trianatomy": {
@@ -43,7 +43,7 @@
       "name": "TriCarbon",
       "page": "https://www.trisport.me/tricarbon/",
       "ios": {
-        "version": "1.3.1",
+        "version": "1.3.3",
         "url": "https://apps.apple.com/app/id6826201612"
       },
       "windows": {
