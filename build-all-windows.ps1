@@ -6,9 +6,11 @@
 #   .\build-all-windows.ps1 -Only tricarbon  only folders whose name contains "tricarbon"
 #   .\build-all-windows.ps1 -Arm64           TO Scheduler also for ARM PCs (x64 is always built)
 #   .\build-all-windows.ps1 -Pull            git pull each repo first
+#   .\build-all-windows.ps1 -Store           TO Scheduler: x64 + ARM64 installers and Microsoft Store packages (MSIX)
 #
 # If Windows blocks the script: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-param([string]$Only = "", [switch]$Arm64, [switch]$Pull)
+param([string]$Only = "", [switch]$Arm64, [switch]$Pull, [switch]$Store)
+if ($Store) { $Arm64 = $true }
 
 $ErrorActionPreference = "Continue"
 $Root = Split-Path $PSScriptRoot -Parent
@@ -106,6 +108,11 @@ if ((Want "scheduler") -and (Test-Path $d) -and $HasDotnet) {
         if ($okStep) {
             if (Run "TO Scheduler $a installer" { & $Iscc /Q "/DAppVersion=$v" "/DArch=$a" windows\installer\TOScheduler.iss }) {
                 Pass "TO Scheduler $v ($a) -> $d\windows\dist\TechnicalOfficialsScheduler-Setup-$v-$a.exe"
+            }
+            if ($Store) {
+                if (Run "TO Scheduler $a Store package (MSIX)" { powershell -NoProfile -ExecutionPolicy Bypass -File windows\store\make-msix.ps1 -Arch $a -Version $v -PublishDir "windows\publish\$a" -OutDir windows\dist-store }) {
+                    Pass "TO Scheduler $v ($a) Store package -> $d\windows\dist-store"
+                }
             }
         }
     }
