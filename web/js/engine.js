@@ -284,7 +284,9 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     var ev = {
       app: 'wt-planner', version: 1,
       event: { name: name || 'New event', venue: '', date: date || '', notes: '', td: '', md: '', jury: ['', ''],
-        vcc_base: ref.RADIO_DEFAULTS.vcc_base, spare_pct: ref.RADIO_DEFAULTS.spare_pct, location: '', timezone: '' },
+        vcc_base: ref.RADIO_DEFAULTS.vcc_base, spare_pct: ref.RADIO_DEFAULTS.spare_pct, location: '', timezone: '',
+        major_games: false, briefing_days: 1 },   // Major / Recognised Games: briefing 1 or 2 days before (CR 2.7 b(ix))
+      rules: ref.RULES_EDITION,
       settings: E.dutyDefaults(),
       races: races || [E.newRace()],
       officials: [], positions: {}, assignments: {}, sessions: {}, custom_sessions: []
@@ -294,12 +296,27 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     return ev;
   };
   function setdefault(o, k, v) { if (!has(o, k)) o[k] = v; return o[k]; }
+  // Days between the athletes' briefings and the first race of their group: 1, or 2 at Major / Recognised Games
+  // when the TD chooses so (CR 2.7 b(ix)).
+  E.briefingDays = function (ev) {
+    var e = ev.event || {};
+    if (!e.major_games) return 1;
+    return pyInt(e.briefing_days === undefined ? 1 : e.briefing_days) === 2 ? 2 : 1;
+  };
   E.normalise = function (ev) {
+    var olderRules = ev.rules !== ref.RULES_EDITION;
     var base = E.newEvent();
     Object.keys(base).forEach(function (k) { setdefault(ev, k, deep(base[k])); });
     Object.keys(base.event).forEach(function (k) { setdefault(ev.event, k, deep(base.event[k])); });
     var dd = E.dutyDefaults();
     Object.keys(dd).forEach(function (k) { setdefault(ev.settings, k, dd[k]); });
+    if (olderRules) {
+      // Competition Rules 2 Dec 2026 (CR 4.4 f): wetsuit decision 1 h before the start, so the water temperature
+      // reading now ends at 60 min (was 62–50 min). Only plans that still have the old defaults are moved.
+      var st = ev.settings;
+      if (num(st.water_temp_start) === 62 && num(st.water_temp_end) === 50) { st.water_temp_start = 70; st.water_temp_end = 60; }
+      ev.rules = ref.RULES_EDITION;
+    }
     ev.races.forEach(function (r) {
       var tmpl = E.newRace(r.format || 'standard', r.category || 'elite_women');
       Object.keys(tmpl).forEach(function (k) { setdefault(r, k, deep(tmpl[k])); });
@@ -502,10 +519,10 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     if (groups.relay && groups.elite && rd[groups.relay[0].id] === rd[groups.elite[0].id]) {
       groups.elite = groups.elite.concat(groups.relay); delete groups.relay;
     }
-    var order = ['elite', 'u23', 'junior', 'relay', 'para', 'age_group'], byPrep = {}, prepOrder = [];
+    var order = ['elite', 'u23', 'junior', 'relay', 'para', 'age_group'], byPrep = {}, prepOrder = [], bdays = E.briefingDays(ev);
     order.forEach(function (g) {
       if (!groups[g]) return;
-      var d = addDays(rd[groups[g][0].id], -1);
+      var d = addDays(rd[groups[g][0].id], -bdays);
       if (!has(byPrep, d)) { byPrep[d] = []; prepOrder.push(d); }
       byPrep[d].push(g);
     });
@@ -525,6 +542,16 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       add('jury_after_briefing', 'jury_after_briefing:' + d, d, lastEnd, lastEnd + 30, served);
     });
 
+    // Age-Group mixed relay: team confirmation 19:00-20:00 the day before (CR 16.13 e (iii))
+    var agRelay = {}, agOrder = [];
+    races.forEach(function (r) {
+      if (r.category !== 'age_group' || pyInt(get(r, 'legs', 1)) <= 1) return;
+      var d = addDays(rd[r.id], -1);
+      if (!has(agRelay, d)) { agRelay[d] = []; agOrder.push(d); }
+      agRelay[d].push(r);
+    });
+    agOrder.forEach(function (d) { add('team_confirmation', 'team_confirmation:' + d, d, 1140, 1200, agRelay[d]); });
+
     dateOrder.forEach(function (d) {
       var rs = byDate[d];
       var fl = minOf(rs.map(function (r) { return tl0[r.id].lounge_open; }));
@@ -538,7 +565,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       var tl = tl0[r.id], b0 = tl.start - 60, b1 = tl.start - 45;
       if (prevAfter && prevAfter.date === rd[r.id] && prevAfter.start < b1 && b0 < prevAfter.end) {
         prevAfter.start = Math.min(prevAfter.start, b0); prevAfter.end = Math.max(prevAfter.end, b1);
-        prevAfter.name += ' + 1 h before start – ' + r.name;
+        prevAfter.name += ' + 1 h before start / wetsuit decision – ' + r.name;
         prevAfter.for_races.push(r.id);
       } else {
         add('jury_before_race', 'jury_before_race:' + r.id, rd[r.id], b0, b1, [r], ' – ' + r.name);
@@ -608,10 +635,10 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       }
     }
     E.buildSessions(ev).forEach(function (se) {
-      if (se.key === 'athletes_briefing' && se.edited && se.enabled && /:elite$/.test(se.id) &&
+      if (se.key === 'athletes_briefing' && se.edited && se.enabled && !(ev.event || {}).major_games && /:elite$/.test(se.id) &&
           Math.abs(se.start - 960) > 0.1) {
         warn.push(se.name + ' moved to ' + E.fmtHHMM(se.start) + ': CR 2.7 b(vii) sets 16:00 the day before ' +
-          '(changes must be published 45 days in advance, CR 2.7 b(ix)).');
+          '(changes must be published 45 days in advance, CR 2.7 b(x)).');
       }
     });
     return warn;

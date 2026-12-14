@@ -12,12 +12,13 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     athletes_briefing: ['Athletes’ briefing', 'Attendance is mandatory. Course, rules and any changes announced here are binding.'],
     swim_fam: ['Swim course familiarisation', 'Swim the course under race-like conditions. Wear your race cap if instructed.'],
     bike_fam: ['Bike course familiarisation', 'Ride the course with officials present. Helmet on and fastened.'],
-    coaches_meeting: ['Coaches’ meeting', 'For team managers and coaches.']
+    coaches_meeting: ['Coaches’ meeting', 'For team managers and coaches.'],
+    team_confirmation: ['Mixed relay team confirmation', 'Age-Group team managers may change the team composition declared online (CR 16.13 e).']
   };
   // race-day milestones athletes need, in time order
   var RACE_TEXT = [
     ['lounge_open', 'Athlete lounge opens', 'Check in with your race number, wetsuit, cap and goggles.', false],
-    ['tz_open', 'Transition opens', 'Equipment check at the entrance: helmet, bike, race numbers.', false],
+    ['tz_open', 'Transition opens', 'Equipment check at the entrance: helmet, bike (with bottles and handlebar set-up), race numbers.', false],
     ['tz_close', 'Transition closes', 'All equipment must be in place; leave transition.', false],
     ['lounge_close', 'Athlete lounge closes', 'Be in the lounge before this time.', false],
     ['intro', 'Athlete introduction', 'Line up in start-number order.', false],
@@ -86,12 +87,17 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     var list = [
       'Attend the athletes’ briefing and bring your accreditation or photo ID.',
       'Your helmet must be on and fastened from before you take the bike off the rack until it is back on the rack.',
-      'Mount after the mount line and dismount before the dismount line.',
-      'Wear your race suit for the whole race; keep race numbers visible as instructed.',
-      'Wetsuit use is announced on race morning according to the water temperature.'
+      'Mount only after at least one whole foot is on the ground beyond the mount line, not touching the line; dismount with at least one whole foot on the ground before the dismount line (CR 7.1).',
+      'In transition, push or carry your bike. Sitting on it, standing on a pedal or riding in transition means disqualification (CR 7.1 h).',
+      'Wear your race suit for the whole race and your race numbers unaltered, as instructed (CR 2.9).',
+      'Wetsuit use is decided 1 hour before the start and announced by the Technical Delegate (CR 4.4 f).'
     ];
     if (drafting) list.push('Draft-legal bike: drafting is allowed only with athletes of your own race. Lapped athletes may be removed, as announced at the briefing.');
-    if (nonDrafting) list.push('Non-drafting bike: keep out of the draft zone of the athlete in front; overtake within the allowed time.');
+    if (nonDrafting) {
+      list.push('Non-drafting bike: keep out of the draft zone of the athlete in front; overtake within the allowed time.');
+      list.push('Non-drafting bike set-up: at most 2 L of drinks on the handlebars and at most two 1 L bottles behind the saddle; nothing may extend past the front wheel; no bottles or objects other than nutrition in your race suit (CR 5.2 g).');
+    }
+    if (rs.some(function (r) { return r.category === 'age_group'; })) list.push('Age-Group: a personal lightweight safety buoy may be used in the swim (CR 4.11 g).');
     if (wheels) list.push('Spare wheels go to the wheel stations before the race, as explained at the briefing.');
     list.push('Time penalties are served in the penalty box shown at the briefing.');
     list.push('Protests go to the Head Referee within the protest time after the finish (CR 12.4).');

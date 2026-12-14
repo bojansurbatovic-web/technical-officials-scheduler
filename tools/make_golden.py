@@ -73,6 +73,15 @@ def tw3(ev):
 mk("daylight_and_tides", [R("standard", "elite_women", "06:30"), R("standard", "elite_men", "17:45"),
                           R("long", "age_group", "06:00", date="2027-06-13")], 20, tweak=tw3)
 
+def tw4(ev):
+    # Competition Rules 2 Dec 2026: Major Games briefing 2 days before, Age-Group mixed relay team confirmation,
+    # the optional bike equipment check for draft-illegal races, an edited Elite briefing (no 16:00 warning at Major Games)
+    ev["event"]["major_games"], ev["event"]["briefing_days"] = True, 2
+    ev["positions"]["bike_check"]["enabled"] = True
+    ev["sessions"] = {"athletes_briefing:elite": {"start": "15:00", "end": "16:00"}}
+mk("rules_2027", [R("sprint", "elite_women", "09:00", date="2027-06-12"), R("standard", "age_group", "08:00", date="2027-06-13"),
+                  R("mixed_relay", "age_group", "14:00", date="2027-06-13")], 22, tweak=tw4)
+
 def summary(ev, res):
     rnd = lambda x: None if x is None else round(x, 6)
     return {

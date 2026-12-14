@@ -67,6 +67,17 @@ def test_window_builds_and_handlers_run():
     sb.set_value(41.5)
     w._on_race_tweak(sb, "paces", "bike_speed")
     w.on_reset_race()
+    # Major / Recognised Games: briefings 2 days before (Competition Rules 2 Dec 2026, CR 2.7 b(ix)) – 1.5.1
+    w.f_mg.set_active(True)
+    w._on_major_games(w.f_mg)
+    w.f_bd.set_active_id("2")
+    w._on_briefing_days(w.f_bd)
+    assert w.ev["event"]["major_games"] is True and w.ev["event"]["briefing_days"] == 2
+    w._load_event_fields()
+    assert w.f_bd.get_active_id() == "2"
+    w.f_mg.set_active(False)
+    w._on_major_games(w.f_mg)
+    assert w.ev["event"]["major_games"] is False
     # sunrise / sunset from the venue, daylight, tides (1.5.0)
     w.f["location"].set_text("43.5081, 16.4402")
     w._on_event_field(w.f["location"], "location")

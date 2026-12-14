@@ -351,7 +351,9 @@ def new_event(name="New event", date="", races=None, n_officials=0):
         "event": {"name": name, "venue": "", "date": date, "notes": "",
                   "td": "", "md": "", "jury": ["", ""],
                   "vcc_base": ref.RADIO_DEFAULTS["vcc_base"], "spare_pct": ref.RADIO_DEFAULTS["spare_pct"],
-                  "location": "", "timezone": ""},   # "lat, lon" of the venue and its IANA time zone (sunrise / sunset)
+                  "location": "", "timezone": "",   # "lat, lon" of the venue and its IANA time zone (sunrise / sunset)
+                  "major_games": False, "briefing_days": 1},   # Major / Recognised Games: briefing 1 or 2 days before (CR 2.7 b(ix))
+        "rules": ref.RULES_EDITION,
         "settings": duty_defaults(),
         "races": races or [new_race()],
         "officials": [],
@@ -372,8 +374,21 @@ def new_official(name):
             "races": {}}   # level: TO certification "1", "2", "3a", "3b", "3c" ("" = not given)   # race id -> False when the official does NOT work that race
 
 
+def briefing_days(ev):
+    """Days between the athletes' briefings and the first race of their group: 1, or 2 at Major / Recognised Games
+    when the TD chooses so (CR 2.7 b(ix))."""
+    e = ev.get("event", {})
+    if not e.get("major_games"):
+        return 1
+    try:
+        return 2 if int(e.get("briefing_days", 1)) == 2 else 1
+    except (TypeError, ValueError):
+        return 1
+
+
 def normalise(ev):
     """Fill missing keys after loading an older/hand-made file."""
+    older_rules = ev.get("rules") != ref.RULES_EDITION
     base = new_event()
     for k in base:
         ev.setdefault(k, copy.deepcopy(base[k]))
@@ -381,6 +396,13 @@ def normalise(ev):
         ev["event"].setdefault(k, copy.deepcopy(v))
     for k, v in duty_defaults().items():
         ev["settings"].setdefault(k, v)
+    if older_rules:
+        # Competition Rules 2 Dec 2026 (CR 4.4 f): wetsuit decision 1 h before the start, so the water temperature
+        # reading now ends at 60 min (was 62–50 min). Only plans that still have the old defaults are moved.
+        st = ev["settings"]
+        if float(st.get("water_temp_start", 0)) == 62 and float(st.get("water_temp_end", 0)) == 50:
+            st["water_temp_start"], st["water_temp_end"] = 70, 60
+        ev["rules"] = ref.RULES_EDITION
     for r in ev["races"]:
         tmpl = new_race(r.get("format", "standard"), r.get("category", "elite_women"))
         for k, v in tmpl.items():
@@ -629,9 +651,10 @@ def build_sessions(ev):
         groups["elite"] += groups.pop("relay")   # CR 2.7 b(v): may be held together
     order = ["elite", "u23", "junior", "relay", "para", "age_group"]
     by_prep = {}
+    bdays = briefing_days(ev)
     for g in order:
         if g in groups:
-            by_prep.setdefault(rd[groups[g][0]["id"]] - one_day, []).append(g)
+            by_prep.setdefault(rd[groups[g][0]["id"]] - one_day * bdays, []).append(g)
     for d, gs in by_prep.items():
         t = 16 * 60.0                                 # CR 2.7 b(vii): first briefing at 16:00
         last_end = t
@@ -650,6 +673,14 @@ def build_sessions(ev):
         add("jury_after_briefing", f"jury_after_briefing:{d.isoformat()}", d, last_end, last_end + 30,
             [r for g in gs for r in groups[g]])
 
+    # C2) Age-Group mixed relay: team confirmation 19:00-20:00 the day before (CR 16.13 e (iii))
+    ag_relay = {}
+    for r in races:
+        if r["category"] == "age_group" and int(r.get("legs", 1)) > 1:
+            ag_relay.setdefault(rd[r["id"]] - one_day, []).append(r)
+    for d, rs in ag_relay.items():
+        add("team_confirmation", f"team_confirmation:{d.isoformat()}", d, 19 * 60, 20 * 60, rs)
+
     # D) every competition day: TO briefing before the first lounge opens, de-briefing after the last race
     for d, rs in by_date.items():
         first_lounge = min(tl0[r["id"]]["lounge_open"] for r in rs)
@@ -666,7 +697,7 @@ def build_sessions(ev):
         if prev_after and prev_after["date"] == rd[r["id"]] and prev_after["start"] < b1 and b0 < prev_after["end"]:
             # the previous race's post-race meeting runs into this race's pre-race meeting: hold one meeting
             prev_after["start"], prev_after["end"] = min(prev_after["start"], b0), max(prev_after["end"], b1)
-            prev_after["name"] += f" + 1 h before start – {r['name']}"
+            prev_after["name"] += f" + 1 h before start / wetsuit decision – {r['name']}"
             prev_after["for_races"].append(r["id"])
         else:
             add("jury_before_race", f"jury_before_race:{r['id']}", rd[r["id"]], b0, b1, [r], f" – {r['name']}")
@@ -750,10 +781,10 @@ def start_window_warnings(ev):
             warn.append(f"{a['name']} → {b['name']}: {int(gap)} min between starts is below {need} min – "
                         f"allowed only with TD approval (EOM 2.10.2).")
     for se in build_sessions(ev):
-        if se["key"] == "athletes_briefing" and se.get("edited") and se["enabled"] and \
+        if se["key"] == "athletes_briefing" and se.get("edited") and se["enabled"] and not ev["event"].get("major_games") and \
                 se["id"].endswith(":elite") and abs(se["start"] - 16 * 60) > 0.1:
             warn.append(f"{se['name']} moved to {fmt_hhmm(se['start'])}: CR 2.7 b(vii) sets 16:00 the day before "
-                        "(changes must be published 45 days in advance, CR 2.7 b(ix)).")
+                        "(changes must be published 45 days in advance, CR 2.7 b(x)).")
     return warn
 
 

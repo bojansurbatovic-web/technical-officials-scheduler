@@ -2,7 +2,7 @@
 
 Every number here is a *default* that the user can change in the app.
 Sources (all supplied by the user):
-  CR   World Triathlon Competition Rules, edition 13 Dec 2025 (file dated 2026-04-29)
+  CR   World Triathlon Competition Rules, edition 2 Dec 2026 (in force from 2027)
   TOC  World Triathlon Technical Officials' Checklist 2025
   EOM  ITU Event Organisers' Manual 2019 ("Masterfile")
 Typical Elite split times are not in those documents; they are typical
@@ -11,7 +11,8 @@ values for World Triathlon racing and are fully editable.
 
 APP_ID = "org.wtplanner.WTPlanner"
 APP_NAME = "Technical Officials Scheduler"
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"
+RULES_EDITION = "2026-12-02"   # Competition Rules edition the defaults follow (plans store it as "rules")
 FILE_SUFFIX = ".wtplan.json"
 MIME_TYPE = "application/x-wtplan+json"
 
@@ -125,8 +126,8 @@ DUTY_DEFAULTS = [
     ("start_crew_pre", 10, "Start crew in place before athlete introduction", "TOC §1, §5 start protocol"),
     ("swim_pre", 20, "Swim TOs: corral, boats, video camera before start", "TOC §5 Event"),
     ("swim_post", 15, "Swim: account for athletes, close course, de-brief after last out", "TOC §5"),
-    ("water_temp_start", 62, "Water temperature reading starts (min before start)", "CR 4.2 e (1 h before) · TOC §5"),
-    ("water_temp_end", 50, "Water temperature reading ends (min before start)", "TOC §5: 3 locations, 60 cm"),
+    ("water_temp_start", 70, "Water temperature reading starts (min before start)", "CR 4.2 e, 4.4 f (1 h before) · TOC §5"),
+    ("water_temp_end", 60, "Water temperature reading ends (min before start) – wetsuit decision", "CR 4.4 f: decision 1 h before start · TOC §5: 3 locations, 60 cm"),
     ("line_pre", 5, "Line officials in place before first athlete", "TOC §6"),
     ("trans_cleanup", 10, "Asst Transition: box clean-up after last athlete", "TOC §6"),
     ("trans_post", 30, "Chief Transition: bike collection after last finisher", "TOC §6 post"),
@@ -164,7 +165,7 @@ DUTY_KEYS = [d[0] for d in DUTY_DEFAULTS]
 ACTIVITIES = {
     "registration":   ("Registration / athlete lounge (whole day)", "lounge_open", "reg_setup", -1, "last_finisher", "reg_post", +1, "TOC §4"),
     "start_crew":     ("Start crew", "intro", "start_crew_pre", -1, "start", None, +2, "TOC §1, §5"),
-    "water_temp":     ("Water temperature", "start", "water_temp_start", -1, "start", "water_temp_end", -1, "CR 4.2 e"),
+    "water_temp":     ("Water temperature", "start", "water_temp_start", -1, "start", "water_temp_end", -1, "CR 4.2 e, 4.4 f"),
     "swim":           ("Swim course", "start", "swim_pre", -1, "swim_last_out", "swim_post", +1, "TOC §5"),
     "transition":     ("Transition (check-in → bike collection)", "tz_open", "line_pre", -1, "last_finisher", "trans_post", +1, "TOC §6"),
     "tz_checkin":     ("Transition check-in", "tz_open", None, 0, "tz_close", None, 0, "EOM"),
@@ -248,6 +249,7 @@ POSITIONS = [
     ("asst_penalty_box", "Assistant Penalty Box", "TOC §14", "secondary", ["asst_penalty"], 1, "all", False, None, "chief_swim", 51, True),
     ("asst_lap_auditor", "Assistant Lap Auditor (run laps)", "TOC §10", "secondary", ["run_laps"], 1, "run_laps", False, None, None, 52, False),
     ("asst_relay_zone", "Assistant Mixed Relay Zone", "TOC §24", "secondary", ["relay_zone"], 1, "relay", False, None, None, 53, True),
+    ("bike_check", "Bike equipment check at check-in (draft-illegal)", "CR 5.2 g · TOC §6", "secondary", ["tz_checkin"], 1, "non_drafting", False, None, None, 54, False),
     ("chaperone", "Top-3 chaperone", "TOC §15", "secondary", ["chaperone"], 1, "all", False, None, None, 60, False),
     ("protocol", "Protocol official", "TOC §17", "secondary", ["protocol"], 1, "all", False, None, None, 61, False),
 ]
@@ -286,11 +288,14 @@ SESSIONS = {
                          "CR 2.7 b(vi), 2.7 c(ii) · TOC §4", True),
     "athletes_briefing": ("Athletes' briefing", ["td", "head_referee"], "CR 2.7 b(iv),(vii),(viii) · TOC §1", True),
     "jury_after_briefing": ("Competition Jury meeting (after briefing)", ["td", "jury"], "CR 12.9 a(i)", True),
+    # per Age-Group mixed relay day, the day before
+    "team_confirmation": ("Age-Group mixed relay team confirmation", ["td", "chief_registration"],
+                          "CR 16.13 e (iii): 19:00–20:00 the day before, or at a time the TD decides", True),
     # per competition day
     "to_briefing": ("TO briefing – radios & vests", ["all_tos"], "EOM 2.13 e · TOC §2", True),
     "to_debriefing": ("TO de-briefing – radios & vests back", ["all_tos"], "EOM 2.13 e · TOC §2", True),
     # per race
-    "jury_before_race": ("Competition Jury meeting (1 h before start)", ["td", "jury"], "CR 12.9 a(ii)", True),
+    "jury_before_race": ("Competition Jury meeting + wetsuit decision (1 h before start)", ["td", "jury"], "CR 12.9 a(ii) · 4.4 f", True),
     "jury_after_race": ("Competition Jury meeting (after last finisher / protests)", ["td", "jury"], "CR 12.9 a(iii) · 12.4", True),
 }
 SESSION_ORDER = list(SESSIONS)
@@ -314,14 +319,17 @@ BRIEFING_LABELS = {"elite": "Elite", "u23": "U23", "junior": "Junior", "relay": 
 START_WINDOWS = {"sprint": 120, "super_sprint": 120, "standard": 180, "mixed_relay": 150}
 
 REFERENCES = """References used for all default values
-• World Triathlon Competition Rules (13 Dec 2025): distances (Appendix A), start procedure (4.5, 4.7),
-  water temperature 1 h before start (4.2 e), Elite penalties served at run penalty box (3.3 b, 3.5 e),
+• World Triathlon Competition Rules (2 Dec 2026, in force from 2027): distances (Appendix A), start procedure
+  (4.5, 4.7), water temperature and wetsuit decision 1 h before start (4.2 e, 4.4 f), Elite penalties served at
+  run penalty box (3.3 b, 3.5 e), draft-illegal bike equipment – handlebars, bottles, top tube (5.2 g),
   lapped athletes (5.4), wheel stations (5.9), bike penalty boxes one per 10 km / 30 km (10.8 b),
   Technical Officials and Competition Jury (11.2, 12.6).
 • World Triathlon Technical Officials' Checklist 2025: pre-event, event and post-event duties of every
   position (sections 1–24), assistant numbers, radio protocol (21).
 • Briefings: Elite athletes' briefing at 16:00 the day before the first competition day; other categories the day
-  before their first race; coaches' meeting 1 h before (CR 2.7 b). Jury meets after the briefing, 1 h before each
+  before their first race; Major Games and Recognised Games one or two days before the first competition day;
+  coaches' meeting 1 h before (CR 2.7 b). Age-Group mixed relay team confirmation 19:00–20:00 the day before
+  (CR 16.13 e). Jury meets after the briefing, 1 h before each
   start and after the last finisher (CR 12.9). Protest windows after results: Elite standard/shorter 5 + 15 min,
   middle/long and Age-Group 15 + 30 min (CR 12.4).
 • ITU Event Organisers' Manual 2019 (Masterfile): race-week meetings (Table 14: TOs' meeting, start and finish

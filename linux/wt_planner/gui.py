@@ -264,6 +264,13 @@ def refresh_sun(ev):
 
 
 WHATS_NEW = [
+    ("1.5.1", "December 2026", [
+        "World Triathlon Competition Rules of 2 December 2026 (in force from 2027).",
+        "Wetsuit decision 1 hour before the start (CR 4.4 f): the water temperature reading now runs 70–60 min before the start, and the Jury meeting 1 h before each race includes the wetsuit decision. Saved plans with the old 62–50 min times are moved automatically.",
+        "Major Games and Recognised Games: athletes' briefings 1 or 2 days before the first competition day – choose it on the Event tab (CR 2.7 b(ix)).",
+        "Age-Group mixed relay: team confirmation 19:00–20:00 the day before (CR 16.13 e).",
+        "New optional position for draft-illegal races: bike equipment check at check-in – handlebars, bottles, top tube (CR 5.2 g).",
+        "Athletes' guide: the new mount and dismount rules, riding in transition = disqualification, bottle limits for draft-illegal bikes, safety buoys for Age-Group and the wetsuit decision 1 h before the start.",]),
     ("1.5.0", "November 2026", [
         "Sunrise and sunset for every race – calculated from the venue's coordinates and time zone (works offline), or typed in by hand.",
         "Races stay in daylight: a start before sunrise, or a last finisher after sunset, moves the start automatically – every duty, "
@@ -590,6 +597,14 @@ class MainWindow(Gtk.ApplicationWindow):
         self.f_spare = spin(0, 50, 1, 0, 10)
         self.f_spare.connect("value-changed", lambda w: self._on_event_num("spare_pct", w))
         items += [field("Radios: VCC base", self.f_vcc), field("Radios: spares %", self.f_spare)]
+        self.f_mg = Gtk.CheckButton(label="Major Games / Recognised Games (CR 2.7 b(ix))")
+        self.f_mg.connect("toggled", self._on_major_games)
+        self.f_bd = Gtk.ComboBoxText()
+        self.f_bd.append("1", "1 day before")
+        self.f_bd.append("2", "2 days before")
+        self.f_bd.set_active_id("1")
+        self.f_bd.connect("changed", self._on_briefing_days)
+        items += [field("Event type", self.f_mg), field("Athletes' briefings (Major / Recognised Games)", self.f_bd)]
         outer.pack_start(flow(*items), False, False, 0)
 
         outer.pack_start(label("Races – edit cells directly (format/category reset distances, laps and paces)", bold=True), False, False, 4)
@@ -713,6 +728,17 @@ class MainWindow(Gtk.ApplicationWindow):
         self.edit(apply, replan=key in ("date", "location", "timezone"), coalesce=f"field:{key}")
         if key == "date":
             self._sync_calendar_to_event()
+
+    def _on_major_games(self, w):
+        if self._loading:
+            return
+        self.edit(lambda: self.ev["event"].__setitem__("major_games", bool(w.get_active())), replan=True)
+        self.f_bd.set_sensitive(bool(w.get_active()))
+
+    def _on_briefing_days(self, w):
+        if self._loading:
+            return
+        self.edit(lambda: self.ev["event"].__setitem__("briefing_days", 2 if w.get_active_id() == "2" else 1), replan=True)
 
     def _on_event_num(self, key, w):
         if self._loading:
@@ -2287,6 +2313,9 @@ class MainWindow(Gtk.ApplicationWindow):
                 en.set_text(str(e.get(k, "") or ""))
         self.f_vcc.set_value(int(e.get("vcc_base", 1)))
         self.f_spare.set_value(int(e.get("spare_pct", 10)))
+        self.f_mg.set_active(bool(e.get("major_games")))
+        self.f_bd.set_active_id("2" if E.briefing_days(self.ev) == 2 else "1")
+        self.f_bd.set_sensitive(bool(e.get("major_games")))
         self._loading = False
 
     def _sync_calendar_to_event(self):

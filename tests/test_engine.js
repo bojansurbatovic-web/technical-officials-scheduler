@@ -1,7 +1,7 @@
 // Checks the JS engine against tests/golden.json (made by the Python engine of the Ubuntu app).
 const assert = require('assert');
 const W = require('./load')(['reference.js', 'engine.js']);
-const E = W.E;
+const E = W.E, ref = W.ref;
 const golden = require('./golden.json');
 const rnd = x => x == null ? null : Math.round(x * 1e6) / 1e6;
 let fails = 0;
@@ -48,5 +48,26 @@ assert.strictEqual(E.parseHHMM('25:00'), null);
 assert.strictEqual(E.parseDate('2027-02-30'), null);
 assert.strictEqual(E.dayLabel('2026-11-21'), 'Sat 21.11.');
 assert.strictEqual(E.protestMinutes({ format: 'long', category: 'elite_men' }), 45);
+// Competition Rules 2 Dec 2026: plans saved before carry the old water temperature window 62-50 min -> 70-60;
+// a window the person changed is kept; the 2.7 b(x) warning is not shown at Major Games
+(function () {
+  var old = E.newEvent('Old', '2027-06-12'); delete old.rules; old.settings.water_temp_start = 62; old.settings.water_temp_end = 50;
+  E.normalise(old);
+  assert.deepStrictEqual([old.settings.water_temp_start, old.settings.water_temp_end, old.rules], [70, 60, ref.RULES_EDITION]);
+  var mine = E.newEvent('Mine', '2027-06-12'); delete mine.rules; mine.settings.water_temp_start = 75; mine.settings.water_temp_end = 55;
+  E.normalise(mine);
+  assert.deepStrictEqual([mine.settings.water_temp_start, mine.settings.water_temp_end], [75, 55]);
+  var again = E.newEvent('New', '2027-06-12'); again.settings.water_temp_start = 62; again.settings.water_temp_end = 50;
+  E.normalise(again);   // already on the 2027 rules: the person's own 62-50 stays
+  assert.deepStrictEqual([again.settings.water_temp_start, again.settings.water_temp_end], [62, 50]);
+  var ev = E.newEvent('Moved', '2027-06-12', [E.newRace('standard', 'elite_women', '10:00')]);
+  ev.sessions = { 'athletes_briefing:elite': { start: '15:00', end: '16:00' } };
+  assert.ok(E.startWindowWarnings(ev).some(function (w) { return /CR 2\.7 b\(x\)/.test(w); }));
+  ev.event.major_games = true;
+  assert.ok(!E.startWindowWarnings(ev).some(function (w) { return /2\.7 b/.test(w); }));
+  ev.event.briefing_days = 2;
+  var br = E.buildSessions(ev).filter(function (s) { return s.key === 'athletes_briefing'; })[0];
+  assert.strictEqual(br.date, '2027-06-10');
+})();
 if (fails) { console.log(fails + ' differences'); process.exit(1); }
 console.log(golden.length + ' golden events reproduced exactly');

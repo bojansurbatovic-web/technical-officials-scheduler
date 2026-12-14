@@ -338,3 +338,48 @@ if __name__ == "__main__":
             n += 1
             print("ok ", name)
     print(f"{n} engine tests passed")
+
+
+def test_rules_2027_water_temp_migration_and_wetsuit_decision():
+    from wt_planner import reference as ref
+    old = E.new_event("Old", "2027-06-12")
+    old.pop("rules")
+    old["settings"]["water_temp_start"], old["settings"]["water_temp_end"] = 62, 50
+    E.normalise(old)
+    assert (old["settings"]["water_temp_start"], old["settings"]["water_temp_end"], old["rules"]) == (70, 60, ref.RULES_EDITION)
+    mine = E.new_event("Mine", "2027-06-12")
+    mine.pop("rules")
+    mine["settings"]["water_temp_start"], mine["settings"]["water_temp_end"] = 75, 55
+    E.normalise(mine)
+    assert (mine["settings"]["water_temp_start"], mine["settings"]["water_temp_end"]) == (75, 55)
+    ev = E.new_event("New", "2027-06-12", races=[E.new_race("standard", "elite_women", "10:00")])
+    res = E.evaluate(ev)
+    tl = res["timelines"][ev["races"][0]["id"]]
+    s, e = E.activity_window("water_temp", tl, ev["settings"])[:2]
+    assert (tl["start"] - s, tl["start"] - e) == (70, 60)
+    jury = [x for x in E.build_sessions(ev) if x["key"] == "jury_before_race"]
+    assert jury and "wetsuit decision" in jury[0]["name"]
+
+
+def test_rules_2027_major_games_briefing_and_warning():
+    ev = E.new_event("Games", "2027-06-12", races=[E.new_race("standard", "elite_women", "10:00")])
+    ev["sessions"] = {"athletes_briefing:elite": {"start": "15:00", "end": "16:00"}}
+    assert any("CR 2.7 b(x)" in w for w in E.start_window_warnings(ev))
+    ev["event"]["major_games"] = True
+    assert not any("2.7 b" in w for w in E.start_window_warnings(ev))
+    ev["event"]["briefing_days"] = 2
+    br = next(x for x in E.build_sessions(ev) if x["key"] == "athletes_briefing")
+    assert br["date"].isoformat() == "2027-06-10"
+    ev["event"]["major_games"] = False          # the 2-day choice counts only at Major / Recognised Games
+    br = next(x for x in E.build_sessions(ev) if x["key"] == "athletes_briefing")
+    assert br["date"].isoformat() == "2027-06-11"
+
+
+def test_rules_2027_ag_relay_team_confirmation_and_bike_check():
+    ev = E.new_event("AG", "2027-06-13", races=[E.new_race("standard", "age_group", "08:00"),
+                                               E.new_race("mixed_relay", "age_group", "14:00")])
+    tc = [x for x in E.build_sessions(ev) if x["key"] == "team_confirmation"]
+    assert len(tc) == 1 and tc[0]["date"].isoformat() == "2027-06-12" and (tc[0]["start"], tc[0]["end"]) == (1140, 1200)
+    assert ev["positions"]["bike_check"]["enabled"] is False
+    ev2 = E.new_event("Elite", "2027-06-13", races=[E.new_race("mixed_relay", "elite_men", "14:00")])
+    assert not [x for x in E.build_sessions(ev2) if x["key"] == "team_confirmation"]

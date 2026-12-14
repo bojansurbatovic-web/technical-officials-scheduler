@@ -451,6 +451,11 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
         field('Event name', input('ev-name', e.name, set('name'))),
         field('Venue', input('ev-venue', e.venue, set('venue'))),
         field('Event date', input('ev-date', e.date, function (v) { edit(function () { e.date = v; }); }, { type: 'date' }), 'Used for races without their own date'),
+        h('div', { class: 'field span2' }, h('span', { class: 'flabel', text: 'Major Games / Recognised Games' }),
+          check('ev-mg', !!e.major_games, function (v) { edit(function () { e.major_games = v; }); },
+            'Athletes’ briefings may be 1 or 2 days before the first competition day (CR 2.7 b(ix))')),
+        e.major_games ? field('Athletes’ briefings', select('ev-bd', [['1', '1 day before'], ['2', '2 days before']], String(E.briefingDays(A.ev)),
+          function (v) { edit(function () { e.briefing_days = +v; }); }), 'Before the first competition day of each group (CR 2.7 b(ix))') : null,
         field('Notes', h('textarea', { 'data-k': 'ev-notes', rows: 4, on: { change: function (ev) { var v = ev.target.value; edit(function () { e.notes = v; }, { noPlan: true }); } } }, e.notes || ''), null, 'span2'))),
       card('Sunrise and sunset', venueSun()),
       card('World Triathlon officials', h('div', { class: 'form-grid' },
@@ -1170,9 +1175,11 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     ['Day before, 15:00 (off by default)', 'Coaches’ meeting', 'TD', 'CR 2.7 b(i): 1 h before the briefing, if scheduled'],
     ['Day before, 15:30–17:30', 'Briefing check-in and race packets', 'Registration', 'CR 2.7 b(vi), c(ii)'],
     ['Day before, 16:00–17:00', 'Elite athletes’ briefing', 'TD, Head Referee', 'CR 2.7 b(iv), (vii)'],
+    ['Major / Recognised Games', 'Athletes’ briefings 1 or 2 days before the first competition day (Event page)', 'TD, Head Referee', 'CR 2.7 b(ix)'],
     ['After the briefing', 'Competition Jury meeting', 'TD, Jury', 'CR 12.9'],
     ['Each competition day', 'TO briefing 75 min before the first lounge; de-briefing 45 min after the last finisher', 'All TOs', 'EOM 2.13 e'],
-    ['Each race', 'Jury meeting 1 h before the start, and after the last finisher once the protest time is over', 'TD, Jury', 'CR 12.9, 12.4']
+    ['Day before an Age-Group mixed relay, 19:00–20:00', 'Team confirmation (team managers may change the teams declared online)', 'TD, Chief Registration', 'CR 16.13 e (iii)'],
+    ['Each race', 'Jury meeting and wetsuit decision 1 h before the start (water temperature read 70–60 min before), and after the last finisher once the protest time is over', 'TD, Jury, Chief Swim', 'CR 12.9, 4.4 f, 12.4']
   ];
   SECTIONS.references = function (root) {
     root.appendChild(header('Rules & references', 'Where every default comes from. All times can be changed in the app.'));
@@ -1183,11 +1190,22 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       h('li', { text: 'Head Referee: on duty until the protest time is over – last finisher + results sign-off + 5 + 15 min (Elite standard and shorter) or 15 + 30 min (middle/long distance and Age-Group), CR 12.4. In back-to-back racing the CRO usually starts the next race.' }),
       h('li', { text: 'Time between Elite starts on one day: sprint 2 h, standard 3 h, mixed relay 2 h 30, or 15 min less with TD approval (EOM 2.10.2 Table 3).' }),
       h('li', { text: 'U23, Junior, Para and Mixed-relay briefings are held the day before their own race; a Mixed relay on the same day as the Elite races shares their briefing (CR 2.7 b(v), (viii)).' }),
-      h('li', { text: 'Duty windows per position follow the World Triathlon TO Checklist 2025 (pre-event, event, post-event duties).' }));
+      h('li', { text: 'Wetsuits: the water temperature is measured and the wetsuit decision made 1 hour before the start, and the TD announces it to the athletes (CR 4.4 f).' }),
+      h('li', { text: 'Major Games and Recognised Games: athletes’ briefings one or two days before the first competition day (CR 2.7 b(ix)). At other World Triathlon and Continental Elite events the Elite briefing stays at 16:00 the day before (CR 2.7 b(vii)); other times must be announced 45 days ahead (CR 2.7 b(x)).' }),
+      h('li', { text: 'Draft-illegal races: the optional “Bike equipment check at check-in” position covers the handlebar, bottle, top-tube and fixing rules for draft-illegal bikes (CR 5.2 g).' }),
+      h('li', { text: 'Duty windows per position follow the World Triathlon TO Checklist 2025 (pre-event, event, post-event duties).' }),
+      h('li', { text: 'Rules: World Triathlon Competition Rules of 2 December 2026, in force from 2027.' }));
     root.appendChild(h('div', { class: 'stack' }, card('Obligations of the appointed officials', tbl), card('Other rules used', rules),
       card('Sources', h('pre', { class: 'refs', text: ref.REFERENCES }))));
   };
   var WHATS_NEW = [
+    ['1.0.5', 'December 2026', [
+      'World Triathlon Competition Rules of 2 December 2026 (in force from 2027).',
+      'Wetsuit decision 1 hour before the start (CR 4.4 f): the water temperature reading now runs 70–60 min before the start, and the Jury meeting 1 h before each race includes the wetsuit decision. Saved plans with the old 62–50 min times are moved automatically.',
+      'Major Games and Recognised Games: athletes’ briefings 1 or 2 days before the first competition day – choose it on the Event page (CR 2.7 b(ix)).',
+      'Age-Group mixed relay: team confirmation 19:00–20:00 the day before (CR 16.13 e).',
+      'New optional position for draft-illegal races: bike equipment check at check-in – handlebars, bottles, top tube (CR 5.2 g).',
+      'Athletes’ guide: the new mount and dismount rules, riding in transition = disqualification, bottle limits for draft-illegal bikes, safety buoys for Age-Group and the wetsuit decision 1 h before the start.']],
     ['1.0.4', 'November 2026', [
       'The Course, Paces and Daylight and tides panels on the Races page now stay open while you type in them; they open and close only with their triangle.']],
     ['1.0.3', 'November 2026', [
