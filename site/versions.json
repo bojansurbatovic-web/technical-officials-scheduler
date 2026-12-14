@@ -79,7 +79,7 @@
         "snap": "technical-officials-scheduler"
       },
       "web": {
-        "version": "1.0.4",
+        "version": "1.0.5",
         "url": "https://www.trisport.me/app/"
       }
     }
