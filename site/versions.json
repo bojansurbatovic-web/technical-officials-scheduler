@@ -61,7 +61,7 @@
       "name": "Technical Officials Scheduler",
       "page": "https://www.trisport.me/scheduler/",
       "ios": {
-        "version": "1.0.4",
+        "version": "1.0.5",
         "url": "https://apps.apple.com/app/id6833498873"
       },
       "mac": {
