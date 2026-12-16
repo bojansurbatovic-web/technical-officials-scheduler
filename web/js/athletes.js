@@ -28,6 +28,19 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     ['protest_close', 'Protest time ends', 'Protests to the Head Referee within the protest time after the finish (CR 12.4).', true]
   ];
 
+  // the lounge and transition notes name only the equipment of the race's legs
+  function raceText(r, key, text) {
+    if (key === 'lounge_open' && !E.raceApplies(r, 'swim')) return 'Check in with your race number.';
+    if (key === 'lounge_open' && E.sportOf(r) === 'aquathlon') return 'Check in with your race number, cap and goggles.';
+    if (key === 'tz_open' && !E.raceApplies(r, 'bike')) {
+      if (E.raceApplies(r, 'ski')) return 'Equipment check at the entrance: skis, poles and race numbers.';
+      return 'Equipment check at the entrance: race numbers and your shoes for the run.';
+    }
+    if (key === 'tz_open' && E.raceApplies(r, 'ski')) return 'Equipment check at the entrance: helmet, mountain bike (tyres), skis, poles and race numbers.';
+    if (key === 'tz_open' && !E.raceApplies(r, 'road_bike')) return 'Equipment check at the entrance: helmet, mountain bike and race numbers.';
+    return text;
+  }
+
   G.info = function (ev) {
     var a = ev.event.athletes || {};
     return { briefing_location: a.briefing_location || '', office: a.office || '', notes: a.notes || '' };
@@ -51,7 +64,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     racesFor(ev, raceId).forEach(function (r) {
       var tl = res.timelines[r.id];
       RACE_TEXT.forEach(function (m) {
-        out.push({ s: tl[m[0]], e: null, date: E.dateAt(ev, tl[m[0]]), title: m[1] + (raceId ? '' : ' – ' + r.name), text: m[2],
+        out.push({ s: tl[m[0]], e: null, date: E.dateAt(ev, tl[m[0]]), title: m[1] + (raceId ? '' : ' – ' + r.name), text: raceText(r, m[0], m[2]),
           race: r.name, race_id: r.id, kind: m[0], approx: m[3] });
       });
     });
@@ -60,14 +73,18 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 
   /** Course facts per race */
   G.course = function (ev, r) {
-    var legs = Math.max(1, +r.legs || 1), laps = r.laps || {};
+    var legs = Math.max(1, +r.legs || 1), sport = E.sportOf(r), names = E.legNames(r);
     function lap(n) { return n > 1 ? n + ' laps' : '1 lap'; }
-    var rows = [
-      ['Swim', (+r.swim_m) + ' m · ' + lap(+laps.swim || 1)],
-      ['Bike', (+r.bike_km) + ' km · ' + lap(+laps.bike || 1) + (r.draft_legal ? ' · draft-legal' : ' · non-drafting')],
-      ['Run', (+r.run_km) + ' km · ' + lap(+laps.run || 1)]
-    ];
-    if (legs > 1) rows.unshift(['Format', legs + ' legs per team (each athlete swims, bikes and runs)']);
+    var rows = E.segments(r).map(function (sg, i) {
+      var dist = sg.d === 'swim' ? (Math.round(+sg.km * 1000 * 1000) / 1000) + ' m' : (+sg.km) + ' km';
+      var extra = sg.d === 'bike' ? (r.draft_legal ? ' · draft-legal' : ' · non-drafting') : '';
+      return [names[i], dist + ' · ' + lap(+sg.laps || 1) + extra];
+    });
+    if (sport !== 'triathlon') rows.unshift(['Sport', ref.SPORTS[sport].label]);
+    if (legs > 1) {
+      rows.splice(sport !== 'triathlon' ? 1 : 0, 0, ['Format', sport === 'triathlon' ? legs + ' legs per team (each athlete swims, bikes and runs)'
+        : legs + ' legs per team (each leg: ' + names.join(', ').toLowerCase() + ')']);
+    }
     if (r.draft_legal && +r.wheel_stations > 0) rows.push(['Wheel stations', String(r.wheel_stations)]);
     if (+r.aid_stations > 0) rows.push(['Aid stations (run)', String(r.aid_stations)]);
     var sr = E.parseHHMM(r.sunrise), ss = E.parseHHMM(r.sunset);
@@ -82,22 +99,27 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
   };
 
   G.rules = function (ev, raceId) {
-    var rs = racesFor(ev, raceId), drafting = rs.some(function (r) { return r.draft_legal; });
-    var nonDrafting = rs.some(function (r) { return !r.draft_legal; }), wheels = rs.some(function (r) { return r.draft_legal && +r.wheel_stations > 0; });
-    var list = [
-      'Attend the athletes’ briefing and bring your accreditation or photo ID.',
-      'Your helmet must be on and fastened from before you take the bike off the rack until it is back on the rack.',
-      'Mount only after at least one whole foot is on the ground beyond the mount line, not touching the line; dismount with at least one whole foot on the ground before the dismount line (CR 7.1).',
-      'In transition, push or carry your bike. Sitting on it, standing on a pedal or riding in transition means disqualification (CR 7.1 h).',
-      'Wear your race suit for the whole race and your race numbers unaltered, as instructed (CR 2.9).',
-      'Wetsuit use is decided 1 hour before the start and announced by the Technical Delegate (CR 4.4 f).'
-    ];
+    var all = racesFor(ev, raceId), rs = all.filter(function (r) { return E.raceApplies(r, 'bike'); });
+    var drafting = rs.some(function (r) { return r.draft_legal; });
+    var nonDrafting = rs.some(function (r) { return !r.draft_legal; });
+    var wheels = all.some(function (r) { return r.draft_legal && +r.wheel_stations > 0 && E.raceApplies(r, 'road_bike'); });
+    var list = ['Attend the athletes’ briefing and bring your accreditation or photo ID.'];
+    if (rs.length) {
+      list.push('Your helmet must be on and fastened from before you take the bike off the rack until it is back on the rack.',
+        'Mount only after at least one whole foot is on the ground beyond the mount line, not touching the line; dismount with at least one whole foot on the ground before the dismount line (CR 7.1).',
+        'In transition, push or carry your bike. Sitting on it, standing on a pedal or riding in transition means disqualification (CR 7.1 h).');
+    }
+    list.push('Wear your race suit for the whole race and your race numbers unaltered, as instructed (CR 2.9).');
+    if (all.some(function (r) { return E.raceApplies(r, 'swim'); })) list.push('Wetsuit use is decided 1 hour before the start and announced by the Technical Delegate (CR 4.4 f).');
+    if (all.some(function (r) { return E.raceApplies(r, 'ski'); })) {
+      list.push('Skis are checked at the finish: finish with the skis you started with or changed to as allowed; keep them on until at least 10 m past the finish line (TOC §26).');
+    }
     if (drafting) list.push('Draft-legal bike: drafting is allowed only with athletes of your own race. Lapped athletes may be removed, as announced at the briefing.');
     if (nonDrafting) {
       list.push('Non-drafting bike: keep out of the draft zone of the athlete in front; overtake within the allowed time.');
       list.push('Non-drafting bike set-up: at most 2 L of drinks on the handlebars and at most two 1 L bottles behind the saddle; nothing may extend past the front wheel; no bottles or objects other than nutrition in your race suit (CR 5.2 g).');
     }
-    if (rs.some(function (r) { return r.category === 'age_group'; })) list.push('Age-Group: a personal lightweight safety buoy may be used in the swim (CR 4.11 g).');
+    if (all.some(function (r) { return r.category === 'age_group' && E.raceApplies(r, 'swim'); })) list.push('Age-Group: a personal lightweight safety buoy may be used in the swim (CR 4.11 g).');
     if (wheels) list.push('Spare wheels go to the wheel stations before the race, as explained at the briefing.');
     list.push('Time penalties are served in the penalty box shown at the briefing.');
     list.push('Protests go to the Head Referee within the protest time after the finish (CR 12.4).');

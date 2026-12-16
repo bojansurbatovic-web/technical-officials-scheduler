@@ -59,3 +59,18 @@ if __name__ == "__main__":
             fn()
             print("ok ", name)
     print("athletes' guide tests passed")
+
+
+def test_guide_follows_the_sport():
+    from wt_planner import athletes as A
+    ev = E.new_event("Aq", "2027-06-12", races=[E.new_race("aq_sprint", "age_group")])
+    rules = " ".join(A.rules(ev))
+    assert "mount line" not in rules and "Wetsuit" in rules and "safety buoy" in rules
+    rows = dict(A.course(ev, ev["races"][0]))
+    assert rows["Sport"] == "Aquathlon" and rows["Run 1"].startswith("1.25 km") and rows["Swim"].startswith("500 m")
+    du = E.new_event("Du", "2027-06-12", races=[E.new_race("du_sprint", "elite_men")])
+    rules = " ".join(A.rules(du))
+    assert "mount line" in rules and "Wetsuit" not in rules
+    res = E.evaluate(du)
+    lounge = [i for i in A.items(du, res) if i["kind"] == "lounge_open"][0]
+    assert "wetsuit" not in lounge["text"]

@@ -383,3 +383,76 @@ def test_rules_2027_ag_relay_team_confirmation_and_bike_check():
     assert ev["positions"]["bike_check"]["enabled"] is False
     ev2 = E.new_event("Elite", "2027-06-13", races=[E.new_race("mixed_relay", "elite_men", "14:00")])
     assert not [x for x in E.build_sessions(ev2) if x["key"] == "team_confirmation"]
+
+
+def test_multisport_every_format_plans():
+    from wt_planner import reference as ref
+    for fmt in ref.FORMAT_ORDER:
+        for cat in ("elite_men", "age_group"):
+            ev = E.new_event("All", "2027-06-12", races=[E.new_race(fmt, cat, "10:00")])
+            res = E.evaluate(ev)
+            tl = res["timelines"][ev["races"][0]["id"]]
+            assert tl["start"] < tl["winner"] <= tl["last_finisher"] < tl["protest_close"], fmt
+            assert ev["races"][0]["sport"] == ref.FORMATS[fmt]["sport"]
+            for key, _label in E.milestones(ev["races"][0]):
+                assert key in tl, (fmt, key)
+
+
+def _pos(ev):
+    return {k for k in ev["positions"] if E.position_count(ev, k) > 0}
+
+
+def test_multisport_officials_follow_the_legs():
+    du = E.new_event("Du", "2027-06-12", races=[E.new_race("du_sprint", "elite_men")])
+    assert E.leg_names(du["races"][0]) == ["Run 1", "Bike", "Run 2"]
+    p = _pos(du)
+    assert "chief_swim" not in p and "asst_swim" not in p and {"chief_bike", "line_official", "chief_run"} <= p
+    aq = E.new_event("Aq", "2027-06-12", races=[E.new_race("aq_sprint", "elite_men")])
+    p = _pos(aq)
+    assert "chief_swim" in p and not ({"chief_bike", "chief_vehicular", "line_official", "chief_wheel_station"} & p)
+    ab = E.new_event("Ab", "2027-06-12", races=[E.new_race("ab_standard", "age_group")])
+    p = _pos(ab)
+    assert {"chief_swim", "chief_bike"} <= p and not ({"chief_run", "asst_run", "chief_penalty_box"} & p)
+    wt = E.new_event("Wt", "2027-02-10", races=[E.new_race("wt_sprint", "elite_men")])
+    p = _pos(wt)
+    assert {"chief_ski", "chief_bike", "chief_run"} <= p and not ({"chief_swim", "chief_vehicular", "chief_wheel_station"} & p)
+    assert not [s for s in E.build_sessions(wt) if s["key"] in ("swim_fam", "drivers_briefing")]
+    xt = E.new_event("Xt", "2027-06-12", races=[E.new_race("xt_standard", "elite_women")])
+    assert "chief_vehicular" not in _pos(xt) and "chief_bike" in _pos(xt)
+
+
+def test_multisport_briefings_per_sport():
+    ev = E.new_event("Festival", "2027-05-01", races=[E.new_race("sprint", "elite_men", "09:00"),
+                                                     E.new_race("du_sprint", "elite_men", "14:00")])
+    ids = {s["id"] for s in E.build_sessions(ev) if s["key"] == "athletes_briefing"}
+    assert ids == {"athletes_briefing:elite", "athletes_briefing:elite-duathlon"}
+    names = {s["name"] for s in E.build_sessions(ev) if s["key"] == "athletes_briefing"}
+    assert "Athletes’ briefing – Duathlon Elite" in names or any("Duathlon Elite" in n for n in names)
+
+
+def test_plan_saved_before_multisports_opens_unchanged():
+    old = E.new_event("Old", "2027-06-12", races=[E.new_race("standard", "elite_women", "10:00")])
+    want = E.race_timeline(old["races"][0])
+    r = old["races"][0]
+    for k in ("segments", "sport"):
+        r.pop(k)
+    r["swim_m"], r["bike_km"], r["run_km"], r["laps"] = 1500, 40, 10, {"swim": 2, "bike": 8, "run": 4}
+    for k in ("mtb_speed", "snowbike_speed", "trail_pace", "snow_pace", "ski_speed", "skate_speed"):
+        r["paces"].pop(k)
+    E.normalise(old)
+    assert r["sport"] == "triathlon" and [s["d"] for s in r["segments"]] == ["swim", "bike", "run"]
+    got = E.race_timeline(r)
+    for k in ("swim_last_out", "t1_last", "t2_last", "run_lap_last", "winner", "last_finisher"):
+        assert abs(got[k] - want[k]) < 1e-6, k
+    r["segments"][0]["km"] = 1.0                 # edits go back to the old fields for older app versions
+    E.sync_legacy(r)
+    assert r["swim_m"] == 1000
+
+
+def test_format_change_resets_legs():
+    ev = E.new_event("Ch", "2027-06-12", races=[E.new_race("standard", "elite_men")])
+    r = ev["races"][0]
+    E.apply_format(r, "aq_sprint_cold")
+    assert r["sport"] == "aquathlon" and [s["d"] for s in r["segments"]] == ["swim", "run"] and "swim_m" not in r
+    E.apply_format(r, "sprint")
+    assert r["swim_m"] == 750 and r["laps"]["bike"] == 4

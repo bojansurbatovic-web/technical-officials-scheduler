@@ -26,6 +26,16 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       state, E.tideAtStart(r)];
   }
   X.sunCells = sunCells;
+  // leader times per leg and transition: "Swim 17:45 · T1 0:45 · Bike 55:03 · T2 0:30 · Run 30:30"
+  function splits(r, tl) {
+    var names = E.legNames(r), out = [];
+    tl._legs.forEach(function (lg, k) {
+      out.push(names[k] + ' ' + E.fmtDur(lg.min));
+      if (lg.t !== null) out.push('T' + (k + 1) + ' ' + E.fmtDur(lg.t));
+    });
+    return out.join(' · ');
+  }
+  X.splits = splits;
   X.raceColour = function (ev, rid) {
     if (rid === 'session') return SESSION_COLOUR;
     if (E.isDayKey(rid)) return '#5A5A5A';
@@ -107,14 +117,14 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       if (m.key === 'start') st(rows.length - 1, 2, 'bold');
     });
     rows.push([]);
-    rows.push(['Race', 'Format', 'Category', 'Start', 'Swim', 'T1', 'Bike', 'T2', 'Run', 'Winner', 'Last finisher', 'Planned start', 'Sunrise', 'Sunset', 'Daylight', 'Tide at the start']);
-    for (var c = 0; c < 16; c++) st(rows.length - 1, c, 'header');
+    rows.push(['Race', 'Sport', 'Format', 'Category', 'Start', 'Leader splits (leg · transition)', 'Winner', 'Last finisher', 'Planned start', 'Sunrise', 'Sunset', 'Daylight', 'Tide at the start']);
+    for (var c = 0; c < 13; c++) st(rows.length - 1, c, 'header');
     races.forEach(function (r) {
-      var tl = res.timelines[r.id], sg = tl._segments;
-      rows.push([r.name, ref.FORMATS[r.format].label, ref.CATEGORIES[r.category].label, fmt(tl.start),
-        E.fmtDur(sg.swim), E.fmtDur(sg.t1), E.fmtDur(sg.bike), E.fmtDur(sg.t2), E.fmtDur(sg.run), fmt(tl.winner), fmt(tl.last_finisher)].concat(sunCells(r)));
+      var tl = res.timelines[r.id];
+      rows.push([r.name, ref.SPORTS[E.sportOf(r)].label, ref.FORMATS[r.format].label, ref.CATEGORIES[r.category].label, fmt(tl.start),
+        splits(r, tl), fmt(tl.winner), fmt(tl.last_finisher)].concat(sunCells(r)));
     });
-    sheets.push(['Race timeline', rows, [26, 34, 26, tw, 8, 7, 8, 7, 8, tw, 14, 12, 9, 9, 34, 60], styles]);
+    sheets.push(['Race timeline', rows, [26, 16, 34, 26, tw, 58, tw, 14, 12, 9, 9, 34, 60], styles]);
 
     rows = [['Date', 'From', 'To', 'Meeting / briefing', 'Who must attend', 'People', 'Rule / reference', 'In plan']]; styles = {};
     sortBy(res.sessions, function (x) { return [x.s, x.e]; }).forEach(function (se) {

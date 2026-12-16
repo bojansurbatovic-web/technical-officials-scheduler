@@ -1,6 +1,5 @@
-• Competition Rules of 2 December 2026 (in force from 2027).
-• Wetsuit decision 1 hour before the start: water temperature reading 70–60 min before, Jury meeting includes the wetsuit decision.
-• Major Games and Recognised Games: athletes’ briefings 1 or 2 days before the first competition day.
-• Age-Group mixed relay team confirmation 19:00–20:00 the day before.
-• Optional bike equipment check at check-in for draft-illegal races.
-• Athletes’ guide: new mount/dismount rules, riding in transition = DSQ, bottle limits for draft-illegal bikes, Age-Group safety buoys.
+• New sports from the World Triathlon Competition Rules (Appendix A): duathlon, aquathlon (also cold-water / para), aquabike, cross triathlon and cross duathlon, winter triathlon, S3 winter triathlon and winter duathlon – with their relays, plus 2x2 mixed and 3x same-gender triathlon relays.
+• Legs, distances and laps follow the sport; the timeline is calculated leg by leg.
+• Officials follow the legs: no swim officials without a swim, no motorbikes or wheel stations without a road bike, Chief Ski for winter races.
+• Briefings per sport; paces for mountain bike, cross-country and snow running, skiing and skating (estimates you can edit).
+• Excel, run sheet and athletes' guide name each race's legs. Existing plans open unchanged.

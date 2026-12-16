@@ -409,7 +409,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       field('Venue', input('ne-venue', '', function (v) { f.venue = v; })),
       field('First race day', input('ne-date', f.date, function (v) { f.date = v; }, { type: 'date' })),
       field('First race start', input('ne-start', f.start, function (v) { f.start = v; }, { type: 'time' })),
-      field('Format', select('ne-fmt', ref.FORMAT_ORDER.map(function (k) { return [k, ref.FORMATS[k].label]; }), f.fmt, function (v) { f.fmt = v; })),
+      field('Sport and format', select('ne-fmt', formatOptions(), f.fmt, function (v) { f.fmt = v; })),
       field('Category', select('ne-cat', ref.CATEGORY_ORDER.map(function (k) { return [k, ref.CATEGORIES[k].label]; }), f.cat, function (v) { f.cat = v; })),
       field('Number of officials', numIn('ne-n', f.n, function (v) { f.n = Math.max(0, Math.min(200, Math.round(v))); }, { min: 0, max: 200, step: 1, inputmode: 'numeric' })));
     body.querySelectorAll('input,select').forEach(function (el) { el.addEventListener('input', function () { el.dispatchEvent(new Event('change')); }); });
@@ -524,9 +524,14 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     if (s > 17 * 60) return { date: E.addDays(d, 1), start: '10:00' };
     return { date: d, start: E.fmtHHMM(s) };
   }
-  function autoName(r) { return ref.CATEGORIES[r.category].label + ' – ' + ref.FORMATS[r.format].label.split(' (')[0]; }
+  function autoName(r) { return E.raceName(r.format, r.category); }
+  // format choices: grouped by sport, or only those of one sport
+  function formatOptions(sport) {
+    if (sport) return ref.FORMAT_ORDER.filter(function (x) { return ref.FORMATS[x].sport === sport; }).map(function (x) { return [x, ref.FORMATS[x].label]; });
+    return ref.SPORT_ORDER.map(function (sp) { return { group: ref.SPORTS[sp].label, options: formatOptions(sp) }; });
+  }
   SECTIONS.races = function (root) {
-    root.appendChild(header('Races', 'Each race has its own date and start time. Changing the format or category resets distances, laps and paces to the defaults.',
+    root.appendChild(header('Races', 'Each race has its own date and start time. Choose the sport (triathlon, duathlon, aquathlon, aquabike, cross or winter) and format; changing them or the category resets legs, laps and paces to the defaults.',
       [btn('Add race', function () {
         var sl = nextSlot(), last = E.racesSorted(A.ev).slice(-1)[0];
         edit(function () { A.ev.races.push(E.newRace(last ? last.format : 'standard', last ? (last.category === 'elite_women' ? 'elite_men' : last.category) : 'elite_women', sl.start, null, sl.date)); });
@@ -551,7 +556,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
   }
   A.panel = panel;
   function raceCard(r) {
-    var tl = A.res.timelines[r.id], sg = tl._segments, k = 'r-' + r.id + '-';
+    var tl = A.res.timelines[r.id], k = 'r-' + r.id + '-', sport = E.sportOf(r), segs = E.segments(r), names = E.legNames(r);
     function set(path, plan) {
       return function (v) {
         edit(function () {
@@ -567,40 +572,61 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       field('Date', input(k + 'date', dateVal, function (v) { if (!E.parseDate(v)) return toast('Choose a date'); set('date')(v); }, { type: 'date' })),
       field('Start', input(k + 'start', r.start, function (v) { if (E.parseHHMM(v) === null) return toast('Time as HH:MM'); set('start')(E.fmtHHMM(E.parseHHMM(v))); }, { type: 'time' }),
         dl.moved ? 'The plan uses ' + E.fmtHHMM(dl.start) + ' (daylight)' : null),
-      field('Format', select(k + 'fmt', ref.FORMAT_ORDER.map(function (x) { return [x, ref.FORMATS[x].label]; }), r.format, function (v) {
+      field('Sport', select(k + 'sport', ref.SPORT_ORDER.map(function (x) { return [x, ref.SPORTS[x].label]; }), sport, function (v) {
+        var first = formatOptions(v).filter(function (o) { return ref.FORMATS[o[0]].legs === 1; })[0] || formatOptions(v)[0];
+        edit(function () { var wasAuto = r.name === autoName(r); E.applyFormat(r, first[0], r.category); if (wasAuto) r.name = autoName(r); });
+      }), ref.SPORTS[sport].ref),
+      field('Format', select(k + 'fmt', formatOptions(sport), r.format, function (v) {
         edit(function () { var wasAuto = r.name === autoName(r); E.applyFormat(r, v, r.category); if (wasAuto) r.name = autoName(r); });
       }), null, 'span2'),
       field('Category', select(k + 'cat', ref.CATEGORY_ORDER.map(function (x) { return [x, ref.CATEGORIES[x].label]; }), r.category, function (v) {
         edit(function () { var wasAuto = r.name === autoName(r); E.applyFormat(r, r.format, v); if (wasAuto) r.name = autoName(r); });
       }), null, 'span2'));
+    function setSeg(i, key) {
+      return function (v) {
+        edit(function () {
+          var sg = r.segments[i];
+          if (key === 'laps') sg.laps = Math.max(1, Math.round(v));
+          else sg.km = sg.d === 'swim' ? Math.max(0, v) / 1000 : Math.max(0, v);
+          E.syncLegacy(r);
+        });
+      };
+    }
+    var legRows = segs.map(function (sg, i) {
+      var swim = sg.d === 'swim';
+      return [field(names[i] + (swim ? ' (m)' : ' (km)'), numIn(k + 'km' + i, swim ? Math.round(sg.km * 1000 * 1000) / 1000 : sg.km, setSeg(i, 'km'), { min: 0, step: swim ? 50 : 0.1 })),
+        field(names[i] + ' laps', numIn(k + 'lap' + i, sg.laps, setSeg(i, 'laps'), { min: 1, step: 1 }))];
+    });
     var course = h('div', { class: 'form-grid g4' },
-      field('Legs', numIn(k + 'legs', r.legs, function (v) { set('legs')(Math.max(1, Math.round(v))); }, { min: 1, step: 1 })),
-      field('Swim (m)', numIn(k + 'swim', r.swim_m, set('swim_m'), { min: 0, step: 50 })),
-      field('Bike (km)', numIn(k + 'bike', r.bike_km, set('bike_km'), { min: 0, step: 0.5 })),
-      field('Run (km)', numIn(k + 'run', r.run_km, set('run_km'), { min: 0, step: 0.1 })),
-      field('Swim laps', numIn(k + 'ls', r.laps.swim, function (v) { set('laps.swim')(Math.max(1, Math.round(v))); }, { min: 1, step: 1 })),
-      field('Bike laps', numIn(k + 'lb', r.laps.bike, function (v) { set('laps.bike')(Math.max(1, Math.round(v))); }, { min: 1, step: 1 })),
-      field('Run laps', numIn(k + 'lr', r.laps.run, function (v) { set('laps.run')(Math.max(1, Math.round(v))); }, { min: 1, step: 1 })),
+      field(r.legs > 1 ? 'Relay legs per team' : 'Legs per team', numIn(k + 'legs', r.legs, function (v) { set('legs')(Math.max(1, Math.round(v))); }, { min: 1, step: 1 }),
+        r.legs > 1 ? 'Each leg: ' + names.join(', ').toLowerCase() : null),
+      [].concat.apply([], legRows),
       field('Start-line TOs', numIn(k + 'sl', r.start_line, function (v) { set('start_line')(Math.max(0, Math.round(v))); }, { min: 0, step: 1 })),
-      field('Wheel stations', numIn(k + 'ws', r.wheel_stations, function (v) { set('wheel_stations')(Math.max(0, Math.round(v))); }, { min: 0, step: 1 })),
+      E.raceApplies(r, 'road_bike') ? field('Wheel stations', numIn(k + 'ws', r.wheel_stations, function (v) { set('wheel_stations')(Math.max(0, Math.round(v))); }, { min: 0, step: 1 })) : null,
       field('Aid stations', numIn(k + 'as', r.aid_stations, function (v) { set('aid_stations')(Math.max(0, Math.round(v))); }, { min: 0, step: 1 })),
-      h('div', { class: 'field span2' }, h('span', { class: 'flabel', text: 'Drafting' }), check(k + 'dl', r.draft_legal, set('draft_legal'), 'Draft-legal')));
-    var P = r.paces, S = r.schedule;
+      E.raceApplies(r, 'bike') ? h('div', { class: 'field span2' }, h('span', { class: 'flabel', text: 'Drafting' }), check(k + 'dl', r.draft_legal, set('draft_legal'), 'Draft-legal')) : null);
+    var P = r.paces, S = r.schedule, PK = { swim_pace: 'sp', bike_speed: 'bs', run_pace: 'rp' }, paceKeys = [];
+    segs.forEach(function (sg) { var pk = (ref.DISCIPLINES[sg.d] || {}).pace; if (pk && paceKeys.indexOf(pk) < 0) paceKeys.push(pk); });
+    var paceFields = paceKeys.map(function (pk) {
+      var speed = /_speed$/.test(pk);
+      return field(ref.PACE_LABELS[pk], numIn(k + (PK[pk] || 'pc-' + pk), P[pk], set('paces.' + pk), { step: speed ? 0.1 : 0.01 }),
+        ['swim_pace', 'bike_speed', 'run_pace'].indexOf(pk) < 0 ? 'Estimate – edit for your course' : null);
+    });
+    var tri = segs.map(function (x) { return x.d; }).join(',') === 'swim,bike,run';
     var adv = panel(k + 'p-adv', 'Paces, field spread and race-day times', false,
-      h('div', { class: 'form-grid g4' },
-        field('Swim pace (min/100 m)', numIn(k + 'sp', P.swim_pace, set('paces.swim_pace'), { step: 0.01 })),
-        field('Bike speed (km/h)', numIn(k + 'bs', P.bike_speed, set('paces.bike_speed'), { step: 0.1 })),
-        field('Run pace (min/km)', numIn(k + 'rp', P.run_pace, set('paces.run_pace'), { step: 0.01 })),
-        field('T1 / T2 (min)', h('div', { class: 'inline' }, numIn(k + 't1', P.t1, set('paces.t1'), { step: 0.05 }), numIn(k + 't2', P.t2, set('paces.t2'), { step: 0.05 }))),
-        field('Last out of water (+%)', numIn(k + 'gs', P.gap_swim, set('paces.gap_swim'), { step: 1 })),
-        field('Last into T2 (+%)', numIn(k + 'gb', P.gap_t2, set('paces.gap_t2'), { step: 1 })),
+      h('div', { class: 'form-grid g4' }, paceFields,
+        segs.length > 2 ? field('T1 / T2 (min)', h('div', { class: 'inline' }, numIn(k + 't1', P.t1, set('paces.t1'), { step: 0.05 }), numIn(k + 't2', P.t2, set('paces.t2'), { step: 0.05 })),
+          segs.length > 3 ? 'T2 is used for every transition after T1' : null)
+          : field('T1 (min)', numIn(k + 't1', P.t1, set('paces.t1'), { step: 0.05 })),
+        field(segs[0].d === 'swim' ? 'Last out of water (+%)' : 'Last off ' + names[0].toLowerCase() + ' (+%)', numIn(k + 'gs', P.gap_swim, set('paces.gap_swim'), { step: 1 })),
+        segs.length > 2 ? field(tri ? 'Last into T2 (+%)' : 'Last off the middle legs (+%)', numIn(k + 'gb', P.gap_t2, set('paces.gap_t2'), { step: 1 })) : null,
         field('Last finisher (+%)', numIn(k + 'gf', P.gap_finish, set('paces.gap_finish'), { step: 1 }))),
       h('div', { class: 'form-grid g3' }, Object.keys(ref.SCHEDULE_DEFAULTS).map(function (s) {
         return field(ref.SCHEDULE_LABELS[s], numIn(k + 'sch-' + s, S[s], set('schedule.' + s), { step: 5 }));
       })),
       note('Typical Elite split times are not in the rule documents; these are editable defaults.', 'small'));
     var summary = h('div', { class: 'race-sum' },
-      ['Swim ' + E.fmtDur(sg.swim), 'T1 ' + E.fmtDur(sg.t1), 'Bike ' + E.fmtDur(sg.bike), 'T2 ' + E.fmtDur(sg.t2), 'Run ' + E.fmtDur(sg.run)].map(function (t) { return h('span', { text: t }); }),
+      X.splits(r, tl).split(' · ').map(function (t) { return h('span', { text: t }); }),
       h('span', { class: 'strong', text: 'Winner ≈ ' + hm(tl.winner) }), h('span', { text: 'Last finisher ≈ ' + hm(tl.last_finisher) }));
     var c = card(null, h('div', { class: 'stack' }, main, summary, daylightBox(r, dl, k, set), panel(k + 'p-course', 'Course, laps and stations', false, course), adv), null, 'race-card');
     c.style.setProperty('--race', X.raceColour(A.ev, r.id));
@@ -1073,11 +1099,11 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
         h('div', { class: 'grow' }, h('strong', { text: m.item }), h('div', { class: 'muted small', text: m.race }))));
     });
     var splits = h('div', { class: 'table-wrap' }, h('table', { class: 'tbl' },
-      h('thead', null, h('tr', null, ['Race', 'Start', 'Swim', 'T1', 'Bike', 'T2', 'Run', 'Winner', 'Last finisher'].map(function (t) { return h('th', { text: t }); }))),
+      h('thead', null, h('tr', null, ['Race', 'Start', 'Leader splits (leg · transition)', 'Winner', 'Last finisher'].map(function (t) { return h('th', { text: t }); }))),
       h('tbody', null, E.racesSorted(A.ev).map(function (rc) {
-        var tl = r.timelines[rc.id], sg = tl._segments;
+        var tl = r.timelines[rc.id];
         return h('tr', null, h('td', null, h('i', { class: 'swatch', style: 'background:' + X.raceColour(A.ev, rc.id) }), ' ' + rc.name), h('td', { text: fmtT(tl.start) }),
-          [sg.swim, sg.t1, sg.bike, sg.t2, sg.run].map(function (v) { return h('td', { class: 'num', text: E.fmtDur(v) }); }),
+          h('td', { class: 'small', text: X.splits(rc, tl) }),
           h('td', { text: hm(tl.winner) }), h('td', { text: hm(tl.last_finisher) }));
       }))));
     root.appendChild(h('div', { class: 'grid-2 wide-left' }, card('Run sheet', list), card('Splits (leader)', splits)));
@@ -1199,6 +1225,13 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       card('Sources', h('pre', { class: 'refs', text: ref.REFERENCES }))));
   };
   var WHATS_NEW = [
+    ['1.1.0', 'December 2026', [
+      'New sports from the World Triathlon Competition Rules (Appendix A): duathlon, aquathlon (also the cold-water / para swim + run version), aquabike, cross triathlon and cross duathlon, winter triathlon, S3 winter triathlon and winter duathlon – with their relays, plus 2x2 mixed and 3x same-gender relays for triathlon.',
+      'Every race has a sport: the legs, distances and laps follow it (e.g. run 1 / bike / run 2 for duathlon), and the timeline is calculated leg by leg.',
+      'Officials follow the legs: no swim officials without a swim, no motorbikes, mount line or wheel stations without a bike leg, and a Chief Ski (TO Checklist §26) for winter races.',
+      'Briefings and course familiarisations are held per sport; start windows follow the Event Organiser’s Manual (Table 3).',
+      'Paces for mountain bike, cross-country and snow running, skiing and skating – estimates you can edit for your course.',
+      'Excel, run sheet and athletes’ guide name each race’s legs; existing plans open unchanged.']],
     ['1.0.5', 'December 2026', [
       'World Triathlon Competition Rules of 2 December 2026 (in force from 2027).',
       'Wetsuit decision 1 hour before the start (CR 4.4 f): the water temperature reading now runs 70–60 min before the start, and the Jury meeting 1 h before each race includes the wetsuit decision. Saved plans with the old 62–50 min times are moved automatically.',

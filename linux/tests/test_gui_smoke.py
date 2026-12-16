@@ -29,9 +29,24 @@ def test_window_builds_and_handlers_run():
     assert E.races_sorted(w.ev)[0]["start"] == "09:30"
     w._on_race_edit(None, "0", w.fmt_labels[1], 2)            # sprint
     w._on_race_edit(None, "0", w.cat_labels[6], 3)            # age group
-    w._on_race_edit(None, "0", "6", 10)                       # bike laps
+    w.selected_race = E.races_sorted(w.ev)[0]["id"]
+    w._load_race_tweaks()
+    assert [row[0] for row in w.leg_store] == ["Swim", "Bike", "Run"]
+    w._on_leg_edit(None, "1", "6", 2)                         # bike laps
+    assert E.races_sorted(w.ev)[0]["segments"][1]["laps"] == 6 and E.races_sorted(w.ev)[0]["laps"]["bike"] == 6
+    w._on_leg_edit(None, "0", "1000", 1)                      # swim 1000 m
+    assert E.races_sorted(w.ev)[0]["swim_m"] == 1000
     w._on_race_edit(None, "0", "3", 13)                       # aid stations
     w._on_race_toggle(None, "0", 15)
+    # multisports: a duathlon race – legs run / bike / run, no swim paces shown
+    w._on_race_edit(None, "0", w.fmt_labels[w.fmt_labels.index("Duathlon sprint (5 km / 20 km / 2.5 km)")], 2)
+    r0 = E.races_sorted(w.ev)[0]
+    assert r0["sport"] == "duathlon" and "Run 1" in w.race_store[0][6]
+    w.selected_race = r0["id"]
+    w._load_race_tweaks()
+    assert [row[0] for row in w.leg_store] == ["Run 1", "Bike", "Run 2"]
+    w._update_race_summary()
+    w._on_race_edit(None, "0", w.fmt_labels[1], 2)            # back to a triathlon sprint
     w.on_add_race()
     w.on_dup_race()
     assert len(w.ev["races"]) == 4

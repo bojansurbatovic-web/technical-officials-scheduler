@@ -174,11 +174,55 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
   };
   function ceil5(x) { return Math.ceil(x / 5 - 1e-9) * 5; }
   function floor5(x) { return Math.floor(x / 5 + 1e-9) * 5; }
+  // ------------------------------------------------------------ legs (swim, bike, run, ski …)
+  E.sportOf = function (race) {
+    return race.sport || (ref.FORMATS[race.format] || {}).sport || 'triathlon';
+  };
+  // legs of a triathlon saved before 1.1.0 (swim_m / bike_km / run_km / laps)
+  E.segmentsFromLegacy = function (race) {
+    var laps = race.laps || {};
+    return [{ d: 'swim', km: num(get(race, 'swim_m', 1500)) / 1000, laps: pyInt(get(laps, 'swim', 1) || 1) },
+      { d: 'bike', km: num(get(race, 'bike_km', 40)), laps: pyInt(get(laps, 'bike', 1) || 1) },
+      { d: 'run', km: num(get(race, 'run_km', 10)), laps: pyInt(get(laps, 'run', 1) || 1) }];
+  };
+  E.segments = function (race) {
+    return (race.segments && race.segments.length) ? race.segments : E.segmentsFromLegacy(race);
+  };
+  // keep the old swim/bike/run fields of a triathlon in step with its legs (files stay readable by versions before 1.1.0)
+  E.syncLegacy = function (race) {
+    var sg = E.segments(race);
+    if (E.sportOf(race) === 'triathlon' && sg.map(function (x) { return x.d; }).join(',') === 'swim,bike,run') {
+      race.swim_m = Math.round(num(sg[0].km) * 1000 * 1000) / 1000;
+      race.bike_km = num(sg[1].km); race.run_km = num(sg[2].km);
+      race.laps = { swim: pyInt(sg[0].laps), bike: pyInt(sg[1].laps), run: pyInt(sg[2].laps) };
+    }
+    return race;
+  };
+  E.groupOf = function (seg) { return (ref.DISCIPLINES[seg.d] || {}).group || 'run'; };
+  E.segMinutes = function (seg, p) {
+    var d = ref.DISCIPLINES[seg.d] || ref.DISCIPLINES.run, km = num(seg.km);
+    var v = num(has(p, d.pace) ? p[d.pace] : ref.CATEGORIES.age_group[d.pace]);
+    if (d.kind === 'per100m') return km * 1000 / 100 * v;
+    if (d.kind === 'speed') return km / Math.max(1e-6, v) * 60;
+    return km * v;
+  };
+  // leader minutes per leg, transitions (T1 first, T2 for the others) and the field spread at the end of each leg
+  E.legPlan = function (race) {
+    var p = race.paces, sg = E.segments(race), n = sg.length;
+    var durs = sg.map(function (x) { return E.segMinutes(x, p); });
+    var trs = [];
+    for (var i = 0; i < n - 1; i++) trs.push(i === 0 ? num(p.t1) : num(p.t2));
+    var gaps = sg.map(function (x, i) {
+      return i === 0 ? num(p.gap_swim) / 100 : i === n - 1 ? num(p.gap_finish) / 100 : num(p.gap_t2) / 100;
+    });
+    return { sg: sg, durs: durs, trs: trs, gaps: gaps };
+  };
+  function sum(a) { var t = 0; a.forEach(function (x) { t += x; }); return t; }
   // minutes from the start to the (estimated) last finisher
   E.raceDuration = function (race) {
     var p = race.paces, legs = Math.max(1, pyInt(get(race, 'legs', 1)));
-    var L = num(race.swim_m) / 100 * num(p.swim_pace) + num(p.t1) + num(race.bike_km) / Math.max(1e-6, num(p.bike_speed)) * 60
-      + num(p.t2) + num(race.run_km) * num(p.run_pace);
+    var lp = E.legPlan(race);
+    var L = sum(lp.durs) + sum(lp.trs);
     return legs * L * (1 + num(p.gap_finish) / 100);
   };
   // where the race may start so that it starts after sunrise and the last finisher is in before sunset
@@ -250,31 +294,38 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     return (prefix || 'r') + hex;
   };
   E.dutyDefaults = function () { var o = {}; ref.DUTY_DEFAULTS.forEach(function (d) { o[d[0]] = d[1]; }); return o; };
+  E.raceName = function (fmt, category) {
+    var f = ref.FORMATS[fmt], cat = ref.CATEGORIES[category];
+    var who = (category === 'para' && f.sport !== 'triathlon') ? 'Para' : cat.label;
+    return who + ' – ' + f.label.split(' (')[0];
+  };
   E.newRace = function (fmt, category, start, name, date) {
     fmt = fmt || 'standard'; category = category || 'elite_women';
     var f = ref.FORMATS[fmt], cat = ref.CATEGORIES[category];
-    var laps = cat.draft_legal ? f.laps_elite : f.laps_ag;
+    var li = cat.draft_legal ? 2 : 3;
     var paces = {};
-    ['swim_pace', 'bike_speed', 'run_pace', 't1', 't2', 'gap_swim', 'gap_t2', 'gap_finish'].forEach(function (k) { paces[k] = cat[k]; });
-    return {
+    ref.PACE_KEYS.forEach(function (k) { paces[k] = cat[k]; });
+    var race = {
       id: E.newId('r'),
-      name: name || (cat.label + ' – ' + f.label.split(' (')[0]),
-      category: category, format: fmt, date: date || '', start: start || '10:00',
-      legs: f.legs, swim_m: f.swim_m, bike_km: f.bike_km, run_km: f.run_km,
-      laps: { swim: laps[0], bike: laps[1], run: laps[2] },
+      name: name || E.raceName(fmt, category),
+      category: category, sport: f.sport, format: fmt, date: date || '', start: start || '10:00',
+      legs: f.legs,
+      segments: f.segments.map(function (x) { return { d: x[0], km: num(x[1]), laps: pyInt(x[li]) }; }),
       wheel_stations: cat.draft_legal ? f.wheel_stations : 0,
       aid_stations: f.aid_stations, start_line: f.start_line, draft_legal: cat.draft_legal,
       paces: paces, schedule: deep(ref.SCHEDULE_DEFAULTS), shifts: {},
       sunrise: '', sunset: '', sun_auto: true, daylight: true, daylight_after_sunrise: 15, daylight_before_sunset: 15,
       tides: [], tide_notes: ''
     };
+    return E.syncLegacy(race);
   };
   E.applyFormat = function (race, fmt, category) {
     fmt = fmt || race.format; category = category || race.category;
     var fresh = E.newRace(fmt, category, race.start || '10:00');
-    ['format', 'category', 'legs', 'swim_m', 'bike_km', 'run_km', 'laps', 'wheel_stations', 'aid_stations',
+    ['format', 'category', 'sport', 'legs', 'segments', 'wheel_stations', 'aid_stations',
       'start_line', 'draft_legal', 'paces'].forEach(function (k) { race[k] = deep(fresh[k]); });
-    return race;
+    ['swim_m', 'bike_km', 'run_km', 'laps'].forEach(function (k) { delete race[k]; });
+    return E.syncLegacy(race);
   };
   E.newOfficial = function (name) {
     return { name: name, country: '', level: '', primary: '', max_secondary: 3, available_from: '', available_to: '',
@@ -318,12 +369,29 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       ev.rules = ref.RULES_EDITION;
     }
     ev.races.forEach(function (r) {
-      var tmpl = E.newRace(r.format || 'standard', r.category || 'elite_women');
-      Object.keys(tmpl).forEach(function (k) { setdefault(r, k, deep(tmpl[k])); });
-      ['paces', 'schedule', 'laps'].forEach(function (sub) {
+      if (!has(ref.FORMATS, r.format)) r.format = 'standard';
+      if (!has(ref.CATEGORIES, r.category)) r.category = 'elite_women';
+      var tmpl = E.newRace(r.format, r.category);
+      if (!r.segments || !r.segments.length) {   // plans before 1.1.0: a triathlon with swim_m / bike_km / run_km
+        if (ref.FORMATS[r.format].sport === 'triathlon') {
+          ['swim_m', 'bike_km', 'run_km'].forEach(function (k) { setdefault(r, k, tmpl[k]); });
+          if (!r.laps || typeof r.laps !== 'object') r.laps = {};
+          Object.keys(tmpl.laps).forEach(function (k) { setdefault(r.laps, k, tmpl.laps[k]); });
+          r.segments = E.segmentsFromLegacy(r);
+        } else {
+          r.segments = deep(tmpl.segments);
+        }
+      }
+      r.segments.forEach(function (sg) { setdefault(sg, 'laps', 1); });
+      setdefault(r, 'sport', ref.FORMATS[r.format].sport);
+      Object.keys(tmpl).forEach(function (k) {
+        if (['swim_m', 'bike_km', 'run_km', 'laps'].indexOf(k) < 0) setdefault(r, k, deep(tmpl[k]));
+      });
+      ['paces', 'schedule'].forEach(function (sub) {
         if (!r[sub] || typeof r[sub] !== 'object') r[sub] = {};
         Object.keys(tmpl[sub]).forEach(function (k) { setdefault(r[sub], k, tmpl[sub][k]); });
       });
+      E.syncLegacy(r);
       if (r.date == null) r.date = '';
       if (!r.shifts || typeof r.shifts !== 'object') r.shifts = {};
       if (!Array.isArray(r.tides)) r.tides = [];
@@ -349,15 +417,22 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 
   // ------------------------------------------------------------ positions
   E.raceApplies = function (race, cond) {
-    var laps = race.laps || {};
+    var sg = E.segments(race), groups = sg.map(E.groupOf);
+    function anyLaps(g) { return sg.some(function (x, i) { return groups[i] === g && pyInt(get(x, 'laps', 1)) > 1; }); }
     switch (cond) {
       case 'all': return true;
+      case 'swim': case 'bike': case 'run': case 'ski': return groups.indexOf(cond) >= 0;
+      case 'road_bike': return sg.some(function (x) { return x.d === 'bike'; });
+      case 'run_last': return groups[groups.length - 1] === 'run';
+      case 't2': return sg.length >= 3;
+      case 'draft_road': return !!race.draft_legal && sg.some(function (x) { return x.d === 'bike'; });
+      case 'non_drafting_bike': return !race.draft_legal && groups.indexOf('bike') >= 0;
       case 'draft_legal': return !!race.draft_legal;
       case 'non_drafting': return !race.draft_legal;
       case 'relay': return pyInt(get(race, 'legs', 1)) > 1;
-      case 'laps': return pyInt(get(laps, 'bike', 1)) > 1 || pyInt(get(laps, 'run', 1)) > 1;
-      case 'run_laps': return pyInt(get(laps, 'run', 1)) > 1;
-      case 'bike_laps': return pyInt(get(laps, 'bike', 1)) > 1;
+      case 'laps': return anyLaps('bike') || anyLaps('run');
+      case 'run_laps': return anyLaps('run');
+      case 'bike_laps': return anyLaps('bike');
       case 'wheel': return !!race.draft_legal && pyInt(get(race, 'wheel_stations', 0)) > 0;
       case 'aid': return pyInt(get(race, 'aid_stations', 0)) > 0;
     }
@@ -374,8 +449,9 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     if (c === 'bike_pb') {
       var out = 0;
       races.forEach(function (r) {
-        var per = (r.format === 'middle' || r.format === 'long') ? 30 : 10;
-        out = Math.max(out, Math.ceil(num(get(r, 'bike_km', 40)) / per));
+        var per = (ref.FORMATS[r.format] || {}).long ? 30 : 10;
+        var km = sum(E.segments(r).filter(function (x) { return E.groupOf(x) === 'bike'; }).map(function (x) { return num(x.km); }));
+        out = Math.max(out, Math.ceil(km / per));
       });
       return out;
     }
@@ -398,39 +474,110 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 
   // ------------------------------------------------------------ timelines
   E.protestMinutes = function (race) {
-    if (race.format === 'middle' || race.format === 'long' || race.category === 'age_group') return 45;
+    if ((ref.FORMATS[race.format] || {}).long || race.category === 'age_group') return 45;
     return 20;
   };
+  // milestones in minutes from midnight of the first event day; legs follow the race's sport and the triathlon
+  // anchors (swim_*, t1_*, bike_*, t2_*, run_*) are placed on the matching legs
   E.raceTimeline = function (race, offset) {
     var S = E.raceStart(race) + num(offset || 0);
-    var p = race.paces, sch = race.schedule, laps = race.laps;
+    var p = race.paces, sch = race.schedule;
     var legs = Math.max(1, pyInt(get(race, 'legs', 1)));
-    var sw = num(race.swim_m) / 100 * num(p.swim_pace);
-    var bk = num(race.bike_km) / Math.max(1e-6, num(p.bike_speed)) * 60;
-    var rn = num(race.run_km) * num(p.run_pace);
-    var t1 = num(p.t1), t2 = num(p.t2);
-    var L = sw + t1 + bk + t2 + rn;
-    var gs = num(p.gap_swim) / 100, gb = num(p.gap_t2) / 100, gf = num(p.gap_finish) / 100;
+    var lp = E.legPlan(race), sg = lp.sg, durs = lp.durs, trs = lp.trs, gaps = lp.gaps, n = sg.length;
+    var groups = sg.map(E.groupOf);
+    var relStart = [], relEnd = [], t = 0, i;
+    for (i = 0; i < n; i++) {
+      relStart.push(t); t += durs[i]; relEnd.push(t);
+      if (i < n - 1) t += trs[i];
+    }
+    var L = t, gf = num(p.gap_finish) / 100;
     var lls = S + (legs - 1) * L * (1 + gf);
+    var winner = S + legs * L, lastFin = S + legs * L * (1 + gf);
+    function lastEnd(k) { return k === n - 1 ? lastFin : lls + relEnd[k] * (1 + gaps[k]); }
+    function lastStart(k) { return k === 0 ? lls : lls + (relEnd[k - 1] + trs[k - 1]) * (1 + gaps[k - 1]); }
+    function idx(g) { var o = []; for (var k = 0; k < n; k++) if (groups[k] === g) o.push(k); return o; }
     var tl = {
       start: S,
       lounge_open: S - num(sch.lounge_open), lounge_close: S - num(sch.lounge_close),
       tz_open: S - num(sch.tz_open), tz_close: S - num(sch.tz_close), intro: S - num(sch.intro),
-      swim_first_out: S + sw, swim_last_out: lls + sw * (1 + gs),
-      t1_first: S + sw, t1_last: lls + (sw + t1) * (1 + gs),
-      bike_lap1: S + sw + t1 + bk / Math.max(1, pyInt(get(laps, 'bike', 1))),
-      t2_first: S + sw + t1 + bk, t2_last: lls + (sw + t1 + bk) * (1 + gb),
-      run_first: S + sw + t1 + bk + t2,
-      winner: S + legs * L, last_finisher: S + legs * L * (1 + gf)
+      winner: winner, last_finisher: lastFin
     };
-    var rl = Math.max(1, pyInt(get(laps, 'run', 1)));
-    tl.run_lap1_leader = tl.run_first + rn / rl;
-    var lrs = tl.t2_last + t2 * (1 + gb);
-    tl.run_lap_last = lrs + (tl.last_finisher - lrs) / rl;
+    var sw = idx('swim'), si = sw.length ? sw[0] : 0;
+    tl.swim_first_out = S + relEnd[si];
+    tl.swim_last_out = lastEnd(si);
+    var bk = idx('bike');
+    if (bk.length) {
+      var b0 = bk[0], bl = bk[bk.length - 1];
+      tl.t1_first = b0 > 0 ? S + relEnd[b0 - 1] : S;
+      tl.t1_last = bl > 0 ? lastStart(bl) : lls;
+      tl.bike_lap1 = S + relStart[b0] + durs[b0] / Math.max(1, pyInt(get(sg[b0], 'laps', 1)));
+      tl.t2_first = S + relEnd[b0];
+      tl.t2_last = lastEnd(bl);
+      tl.bike_last = lastEnd(bl);
+    } else {
+      tl.t1_first = S + relEnd[0];
+      tl.t1_last = n > 1 ? lastStart(1) : lls;
+      tl.bike_lap1 = tl.t1_first;
+      tl.t2_first = S + relEnd[Math.max(0, n - 2)];
+      tl.t2_last = lastEnd(Math.max(0, n - 2));
+      tl.bike_last = tl.t2_last;
+    }
+    var rn = idx('run');
+    if (rn.length) {
+      var r0 = rn[0], ri = rn[rn.length - 1], rl = Math.max(1, pyInt(get(sg[ri], 'laps', 1)));
+      tl.run_first = S + relStart[r0];
+      tl.run_lap1_leader = S + relStart[ri] + durs[ri] / rl;
+      var a = lastStart(ri), b = lastEnd(ri);
+      tl.run_lap_last = a + (b - a) / rl;
+    } else {
+      tl.run_first = tl.run_lap1_leader = winner;
+      tl.run_lap_last = lastFin;
+    }
+    var sk = idx('ski');
+    tl.ski_first = sk.length ? S + relStart[sk[0]] : winner;
+    tl.ski_last = sk.length ? lastEnd(sk[sk.length - 1]) : lastFin;
     tl.medal = tl.winner + num(sch.medal_after_winner);
     tl.protest_close = tl.last_finisher + E.protestMinutes(race);
-    tl._segments = { swim: sw, t1: t1, bike: bk, t2: t2, run: rn, leg: L, legs: legs };
+    tl._legs = sg.map(function (x, k) {
+      return { d: x.d, label: (ref.DISCIPLINES[x.d] || {}).label || x.d, min: durs[k], t: k < n - 1 ? trs[k] : null };
+    });
+    tl._segments = { leg: L, legs: legs };
     return tl;
+  };
+  // display names of the legs: "Run 1", "Bike", "Run 2" … (a number when a discipline comes back)
+  E.legNames = function (race) {
+    var labels = E.segments(race).map(function (x) { return (ref.DISCIPLINES[x.d] || {}).label || x.d; });
+    return labels.map(function (lb, i) {
+      var same = []; labels.forEach(function (x, j) { if (x === lb) same.push(j); });
+      return same.length > 1 ? lb + ' ' + (same.indexOf(i) + 1) : lb;
+    });
+  };
+  // run-sheet milestones of one race, named after its legs
+  E.milestones = function (race) {
+    var sg = E.segments(race), groups = sg.map(E.groupOf), names = E.legNames(race);
+    var out = E.MILESTONES.slice(0, 6);
+    if (sg.map(function (x) { return x.d; }).join(',') === 'swim,bike,run') {
+      out = out.concat(E.MILESTONES.slice(6, 14));
+    } else {
+      if (groups[0] === 'swim') {
+        out.push(['swim_first_out', 'Swim leader out'], ['swim_last_out', 'Last athlete out of the water']);
+      } else {
+        out.push(['t1_first', names[0] + ' leader into T1']);
+        if (groups.indexOf('swim') >= 0) out.push(['swim_first_out', 'Swim leader out'], ['swim_last_out', 'Last athlete out of the water']);
+      }
+      if (groups.indexOf('bike') >= 0) {
+        var bi = groups.indexOf('bike');
+        out.push(['bike_lap1', names[bi] + ' leader completes lap 1'], ['t2_first', names[bi] + ' leader into T2'],
+          ['t2_last', 'Last athlete into T2']);
+      }
+      if (groups.indexOf('ski') >= 0) out.push(['ski_first', names[groups.indexOf('ski')] + ' leader starts']);
+      if (groups[groups.length - 1] === 'run' && pyInt(get(sg[sg.length - 1], 'laps', 1)) > 1) {
+        out.push(['run_lap1_leader', names[names.length - 1] + ' leader completes lap 1']);
+      }
+      out.push(['winner', 'Winner'], ['last_finisher', 'Last finisher']);
+    }
+    out.push(['medal', 'Medal ceremony']);
+    return out;
   };
   E.MILESTONES = [
     ['lounge_open', 'Athlete lounge opens'], ['tz_open', 'Transition opens'],
@@ -459,6 +606,20 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 
   // ------------------------------------------------------------ meetings & briefings
   function ceil15(m) { return Math.ceil(m / 15) * 15; }
+  // briefing / familiarisation group per sport: triathlon keeps the plain names ("elite"), other sports get a suffix
+  // ("elite-duathlon") so each sport has its own briefing
+  E.sportGroup = function (race, g) {
+    var sp = race.sport || E.sportOf(race);
+    return sp === 'triathlon' ? g : g + '-' + sp;
+  };
+  E.groupLabel = function (g) {
+    var k = g.indexOf('-'), base = k < 0 ? g : g.slice(0, k), sp = k < 0 ? '' : g.slice(k + 1);
+    var lb = ref.BRIEFING_LABELS[base] || base;
+    if (!sp) return lb;
+    var sl = (ref.SPORTS[sp] || {}).label || sp;
+    if (base === 'para') return 'Para ' + sl.charAt(0).toLowerCase() + sl.slice(1);
+    return base !== 'relay' ? sl + ' ' + lb : sl + ' relay';
+  };
   E.buildSessions = function (ev) {
     var races = sortBy(ev.races, function (r) { return [E.raceDate(ev, r), E.raceStart(r)]; });
     var out = [];
@@ -481,7 +642,9 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
         custom: false });
     }
     var first = races[0], prep = addDays(rd[first.id], -1);
-    add('drivers_briefing', 'drivers_briefing', prep, 510, 555, races);
+    if (races.some(function (r) { return E.raceApplies(r, 'road_bike') || E.raceApplies(r, 'swim'); })) {
+      add('drivers_briefing', 'drivers_briefing', prep, 510, 555, races);
+    }
     add('medical_meeting', 'medical_meeting', prep, 570, 600, races);
     add('start_rehearsal', 'start_rehearsal', prep, 675, 720, races);
     add('finish_rehearsal', 'finish_rehearsal', prep, 765, 795, races);
@@ -491,7 +654,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 
     var fam = {}, famOrder = [];
     races.forEach(function (r) {
-      var g = (ref.BRIEFING_GROUPS[r.category] || ['elite', 'elite'])[1];
+      var g = E.sportGroup(r, (ref.BRIEFING_GROUPS[r.category] || ['elite', 'elite'])[1]);
       if (!has(fam, g)) { fam[g] = []; famOrder.push(g); }
       fam[g].push(r);
     });
@@ -505,21 +668,31 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       var gs = famDays[d], rs = [], sg = 600, bu = busyUntil(d);
       gs.forEach(function (g) { rs = rs.concat(fam[g]); });
       if (bu !== null) sg = Math.max(sg, ceil15(bu + 90));   // after the TO de-briefing of that day
-      var sfx = famOrder.length === 1 ? '' : ' – ' + gs.map(function (g) { return (ref.BRIEFING_LABELS[g] || g).split(' team')[0]; }).join(' + ');
+      var sfx = famOrder.length === 1 ? '' : ' – ' + gs.map(function (g) { return E.groupLabel(g).split(' team')[0]; }).join(' + ');
       var gid = gs.join('+');
-      add('swim_fam', 'swim_fam:' + gid, d, sg, sg + 60, rs, sfx);
-      add('bike_fam', 'bike_fam:' + gid, d, sg + 75, sg + 165, rs, sfx);
+      var swimRs = rs.filter(function (r) { return E.raceApplies(r, 'swim'); });
+      var bikeRs = rs.filter(function (r) { return E.raceApplies(r, 'bike'); });
+      if (swimRs.length) add('swim_fam', 'swim_fam:' + gid, d, sg, sg + 60, swimRs, sfx);
+      if (bikeRs.length) add('bike_fam', 'bike_fam:' + gid, d, sg + 75, sg + 165, bikeRs, sfx);
     });
 
     var groups = {};
     races.forEach(function (r) {
       var g = pyInt(get(r, 'legs', 1)) > 1 ? 'relay' : (ref.BRIEFING_GROUPS[r.category] || ['elite', 'elite'])[0];
+      g = E.sportGroup(r, g);
       (groups[g] = groups[g] || []).push(r);
     });
-    if (groups.relay && groups.elite && rd[groups.relay[0].id] === rd[groups.elite[0].id]) {
-      groups.elite = groups.elite.concat(groups.relay); delete groups.relay;
-    }
-    var order = ['elite', 'u23', 'junior', 'relay', 'para', 'age_group'], byPrep = {}, prepOrder = [], bdays = E.briefingDays(ev);
+    ref.SPORT_ORDER.forEach(function (sp) {
+      var rk = E.sportGroup({ sport: sp }, 'relay'), ek = E.sportGroup({ sport: sp }, 'elite');
+      if (groups[rk] && groups[ek] && rd[groups[rk][0].id] === rd[groups[ek][0].id]) {
+        groups[ek] = groups[ek].concat(groups[rk]); delete groups[rk];   // CR 2.7 b(v): may be held together
+      }
+    });
+    var order = [];
+    ref.SPORT_ORDER.forEach(function (sp) {
+      ['elite', 'u23', 'junior', 'relay', 'para', 'age_group'].forEach(function (b) { order.push(E.sportGroup({ sport: sp }, b)); });
+    });
+    var byPrep = {}, prepOrder = [], bdays = E.briefingDays(ev);
     order.forEach(function (g) {
       if (!groups[g]) return;
       var d = addDays(rd[groups[g][0].id], -bdays);
@@ -529,14 +702,14 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     prepOrder.forEach(function (d) {
       var gs = byPrep[d], t = 960, lastEnd = t, served = [];
       gs.forEach(function (g) {
-        var rs = groups[g], label = ref.BRIEFING_LABELS[g] || g;
+        var rs = groups[g], label = E.groupLabel(g);
         served = served.concat(rs);
-        if (g === 'elite' && rs.some(function (r) { return pyInt(get(r, 'legs', 1)) > 1; }) &&
-            rs.some(function (r) { return pyInt(get(r, 'legs', 1)) === 1; })) label = 'Elite + Mixed relay';
+        if (g.split('-')[0] === 'elite' && rs.some(function (r) { return pyInt(get(r, 'legs', 1)) > 1; }) &&
+            rs.some(function (r) { return pyInt(get(r, 'legs', 1)) === 1; })) label = E.groupLabel(g).replace('Elite', 'Elite + Mixed relay');
         add('coaches_meeting', 'coaches_meeting:' + g, d, t - 60, t - 15, rs, ' – ' + label);
         add('briefing_checkin', 'briefing_checkin:' + g, d, t - 30, t + 90, rs, ' – ' + label);
         add('athletes_briefing', 'athletes_briefing:' + g, d, t, t + 60, rs, ' – ' + label);
-        if (g === 'age_group') { out[out.length - 1].enabled = false; out[out.length - 2].enabled = false; }
+        if (g.split('-')[0] === 'age_group') { out[out.length - 1].enabled = false; out[out.length - 2].enabled = false; }
         lastEnd = t + 60; t += 75;
       });
       add('jury_after_briefing', 'jury_after_briefing:' + d, d, lastEnd, lastEnd + 30, served);
@@ -635,7 +808,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
       }
     }
     E.buildSessions(ev).forEach(function (se) {
-      if (se.key === 'athletes_briefing' && se.edited && se.enabled && !(ev.event || {}).major_games && /:elite$/.test(se.id) &&
+      if (se.key === 'athletes_briefing' && se.edited && se.enabled && !(ev.event || {}).major_games && /:elite(-|$)/.test(se.id) &&
           Math.abs(se.start - 960) > 0.1) {
         warn.push(se.name + ' moved to ' + E.fmtHHMM(se.start) + ': CR 2.7 b(vii) sets 16:00 the day before ' +
           '(changes must be published 45 days in advance, CR 2.7 b(x)).');
@@ -1087,7 +1260,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
     var out = [];
     E.racesSorted(ev).forEach(function (r) {
       var tl = result.timelines[r.id];
-      E.MILESTONES.forEach(function (m) { out.push({ time: tl[m[0]], race: r.name, item: m[1], key: m[0], race_id: r.id }); });
+      E.milestones(r).forEach(function (m) { out.push({ time: tl[m[0]], race: r.name, item: m[1], key: m[0], race_id: r.id }); });
     });
     result.sessions.forEach(function (se) {
       if (se.enabled) out.push({ time: se.s, race: 'Meetings & briefings', item: se.name + ' (until ' + E.fmtHHMM(se.end) + ')', key: 'session', race_id: 'session' });

@@ -3,11 +3,38 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
 WTP.ref = {
  "FORMATS": {
   "standard": {
+   "sport": "triathlon",
    "label": "Standard distance (1500 m / 40 km / 10 km)",
+   "segments": [
+    [
+     "swim",
+     1.5,
+     2,
+     1
+    ],
+    [
+     "bike",
+     40.0,
+     8,
+     2
+    ],
+    [
+     "run",
+     10.0,
+     4,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 2,
+   "aid_stations": 2,
+   "start_line": 4,
+   "window": 180,
+   "long": false,
+   "ref": "CR Appendix A · EOM 4.3.1.1 (swim ≤2 laps), 4.8 (bike 6–8), 4.11 (run 3–4)",
    "swim_m": 1500,
    "bike_km": 40.0,
    "run_km": 10.0,
-   "legs": 1,
    "laps_elite": [
     2,
     8,
@@ -17,18 +44,41 @@ WTP.ref = {
     1,
     2,
     2
-   ],
-   "wheel_stations": 2,
-   "aid_stations": 2,
-   "start_line": 4,
-   "ref": "CR Appendix A · EOM 4.3.1.1 (swim ≤2 laps), 4.8 (bike 6–8), 4.11 (run 3–4)"
+   ]
   },
   "sprint": {
+   "sport": "triathlon",
    "label": "Sprint distance (750 m / 20 km / 5 km)",
+   "segments": [
+    [
+     "swim",
+     0.75,
+     1,
+     1
+    ],
+    [
+     "bike",
+     20.0,
+     4,
+     2
+    ],
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 2,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A · EOM (swim 1 lap, bike 2–4, run 1–2)",
    "swim_m": 750,
    "bike_km": 20.0,
    "run_km": 5.0,
-   "legs": 1,
    "laps_elite": [
     1,
     4,
@@ -38,18 +88,41 @@ WTP.ref = {
     1,
     2,
     1
-   ],
-   "wheel_stations": 2,
-   "aid_stations": 1,
-   "start_line": 4,
-   "ref": "CR Appendix A · EOM (swim 1 lap, bike 2–4, run 1–2)"
+   ]
   },
   "super_sprint": {
+   "sport": "triathlon",
    "label": "Super-sprint (300 m / 7.5 km / 2 km)",
+   "segments": [
+    [
+     "swim",
+     0.3,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.5,
+     3,
+     2
+    ],
+    [
+     "run",
+     2.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (250–500 m / 6.5–13 km / 1.7–3.5 km) · EOM (1–4 / 1–2 laps)",
    "swim_m": 300,
    "bike_km": 7.5,
    "run_km": 2.0,
-   "legs": 1,
    "laps_elite": [
     1,
     3,
@@ -59,18 +132,41 @@ WTP.ref = {
     1,
     2,
     1
+   ]
+  },
+  "mixed_relay": {
+   "sport": "triathlon",
+   "label": "4x Mixed relay (per leg 300 m / 7 km / 2 km)",
+   "segments": [
+    [
+     "swim",
+     0.3,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     2.0,
+     2,
+     2
+    ]
    ],
+   "legs": 4,
    "wheel_stations": 1,
    "aid_stations": 0,
    "start_line": 4,
-   "ref": "CR Appendix A (250–500 m / 6.5–13 km / 1.7–3.5 km) · EOM (1–4 / 1–2 laps)"
-  },
-  "mixed_relay": {
-   "label": "4x Mixed relay (per leg 300 m / 7 km / 2 km)",
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (relay legs 250–300 m / 5–8 km / 1.5–2 km) · TOC §24",
    "swim_m": 300,
    "bike_km": 7.0,
    "run_km": 2.0,
-   "legs": 4,
    "laps_elite": [
     1,
     2,
@@ -80,39 +176,85 @@ WTP.ref = {
     1,
     2,
     2
-   ],
-   "wheel_stations": 1,
-   "aid_stations": 0,
-   "start_line": 4,
-   "ref": "CR Appendix A (relay legs 250–300 m / 5–8 km / 1.5–2 km) · TOC §24"
+   ]
   },
   "middle": {
+   "sport": "triathlon",
    "label": "Middle distance (1900 m / 90 km / 21.1 km)",
-   "swim_m": 1900,
-   "bike_km": 90.0,
-   "run_km": 21.1,
+   "segments": [
+    [
+     "swim",
+     1.9,
+     1,
+     1
+    ],
+    [
+     "bike",
+     90.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     21.1,
+     3,
+     3
+    ]
+   ],
    "legs": 1,
-   "laps_elite": [
-    1,
-    2,
-    3
-   ],
-   "laps_ag": [
-    1,
-    2,
-    3
-   ],
    "wheel_stations": 0,
    "aid_stations": 6,
    "start_line": 2,
-   "ref": "CR Appendix A · EOM (1–3 / 1–4 laps)"
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A · EOM (1–3 / 1–4 laps)",
+   "swim_m": 1900,
+   "bike_km": 90.0,
+   "run_km": 21.1,
+   "laps_elite": [
+    1,
+    2,
+    3
+   ],
+   "laps_ag": [
+    1,
+    2,
+    3
+   ]
   },
   "long": {
+   "sport": "triathlon",
    "label": "Long distance (3800 m / 180 km / 42.2 km)",
+   "segments": [
+    [
+     "swim",
+     3.8,
+     1,
+     1
+    ],
+    [
+     "bike",
+     180.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     42.2,
+     4,
+     4
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 10,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A · EOM (1–3 / 1–4 laps)",
    "swim_m": 3800,
    "bike_km": 180.0,
    "run_km": 42.2,
-   "legs": 1,
    "laps_elite": [
     1,
     2,
@@ -122,11 +264,1293 @@ WTP.ref = {
     1,
     2,
     4
+   ]
+  },
+  "tri_relay_2x2": {
+   "sport": "triathlon",
+   "label": "2x2 Mixed relay (per leg 300 m / 7 km / 2 km)",
+   "segments": [
+    [
+     "swim",
+     0.3,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     2.0,
+     2,
+     2
+    ]
    ],
+   "legs": 4,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (2 athletes, each 2 legs: 250–300 m / 5–8 km / 1.5–2 km)",
+   "swim_m": 300,
+   "bike_km": 7.0,
+   "run_km": 2.0,
+   "laps_elite": [
+    1,
+    2,
+    2
+   ],
+   "laps_ag": [
+    1,
+    2,
+    2
+   ]
+  },
+  "tri_relay_3x": {
+   "sport": "triathlon",
+   "label": "3x Same-gender relay (per leg 300 m / 7 km / 2 km)",
+   "segments": [
+    [
+     "swim",
+     0.3,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     2.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 3,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (relay legs 250–300 m / 5–8 km / 1.5–2 km)",
+   "swim_m": 300,
+   "bike_km": 7.0,
+   "run_km": 2.0,
+   "laps_elite": [
+    1,
+    2,
+    2
+   ],
+   "laps_ag": [
+    1,
+    2,
+    2
+   ]
+  },
+  "du_super_sprint": {
+   "sport": "duathlon",
+   "label": "Duathlon super-sprint (2.5 km / 10 km / 1.25 km)",
+   "segments": [
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ],
+    [
+     "bike",
+     10.0,
+     3,
+     2
+    ],
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (1.7–3.5 km / 6.5–13 km / 0.85–1.75 km)"
+  },
+  "du_sprint": {
+   "sport": "duathlon",
+   "label": "Duathlon sprint (5 km / 20 km / 2.5 km)",
+   "segments": [
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ],
+    [
+     "bike",
+     20.0,
+     4,
+     2
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 2,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A · EOM 2.10.5"
+  },
+  "du_standard": {
+   "sport": "duathlon",
+   "label": "Duathlon standard (10 km / 40 km / 5 km)",
+   "segments": [
+    [
+     "run",
+     10.0,
+     4,
+     2
+    ],
+    [
+     "bike",
+     40.0,
+     8,
+     2
+    ],
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 2,
+   "aid_stations": 2,
+   "start_line": 4,
+   "window": 180,
+   "long": false,
+   "ref": "CR Appendix A · EOM 2.10.6"
+  },
+  "du_standard_short": {
+   "sport": "duathlon",
+   "label": "Duathlon standard (5 km / 30 km / 5 km)",
+   "segments": [
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ],
+    [
+     "bike",
+     30.0,
+     6,
+     2
+    ],
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 2,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": 180,
+   "long": false,
+   "ref": "CR Appendix A (second standard option)"
+  },
+  "du_middle": {
+   "sport": "duathlon",
+   "label": "Duathlon middle distance (10 km / 60 km / 10 km)",
+   "segments": [
+    [
+     "run",
+     10.0,
+     2,
+     2
+    ],
+    [
+     "bike",
+     60.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     10.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
    "wheel_stations": 0,
-   "aid_stations": 10,
+   "aid_stations": 4,
    "start_line": 2,
-   "ref": "CR Appendix A · EOM (1–3 / 1–4 laps)"
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A"
+  },
+  "du_long": {
+   "sport": "duathlon",
+   "label": "Duathlon long distance (15 km / 120 km / 25 km)",
+   "segments": [
+    [
+     "run",
+     15.0,
+     2,
+     2
+    ],
+    [
+     "bike",
+     120.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     25.0,
+     3,
+     3
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 6,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A (10–20 km / 90–150 km / 20–30 km)"
+  },
+  "du_relay_2x2": {
+   "sport": "duathlon",
+   "label": "Duathlon 2x2 Mixed relay (per leg 2 km / 7 km / 1 km)",
+   "segments": [
+    [
+     "run",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     1.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (relay legs 1.5–2 km / 5–8 km / 0.75–1 km)"
+  },
+  "du_relay_3x": {
+   "sport": "duathlon",
+   "label": "Duathlon 3x Same-gender relay (per leg 2 km / 7 km / 1 km)",
+   "segments": [
+    [
+     "run",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     1.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 3,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (relay legs 1.5–2 km / 5–8 km / 0.75–1 km)"
+  },
+  "du_relay_4x": {
+   "sport": "duathlon",
+   "label": "Duathlon 4x Mixed relay (per leg 2 km / 7 km / 1 km)",
+   "segments": [
+    [
+     "run",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "bike",
+     7.0,
+     2,
+     2
+    ],
+    [
+     "run",
+     1.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 1,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (relay legs 1.5–2 km / 5–8 km / 0.75–1 km)"
+  },
+  "aq_sprint": {
+   "sport": "aquathlon",
+   "label": "Aquathlon sprint (1.25 km / 500 m / 1.25 km)",
+   "segments": [
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ],
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A · EOM 2.10.9"
+  },
+  "aq_sprint_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon sprint, cold water / para (500 m / 2.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_standard": {
+   "sport": "aquathlon",
+   "label": "Aquathlon standard (2.5 km / 1000 m / 2.5 km)",
+   "segments": [
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ],
+    [
+     "swim",
+     1.0,
+     1,
+     1
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_standard_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon standard, cold water / para (1000 m / 5 km)",
+   "segments": [
+    [
+     "swim",
+     1.0,
+     1,
+     1
+    ],
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_long": {
+   "sport": "aquathlon",
+   "label": "Aquathlon long distance (5 km / 2000 m / 5 km)",
+   "segments": [
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ],
+    [
+     "swim",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "run",
+     5.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A"
+  },
+  "aq_long_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon long distance, cold water / para (2000 m / 10 km)",
+   "segments": [
+    [
+     "swim",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "run",
+     10.0,
+     3,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 2,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_2x2": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 2x2 Mixed relay (per leg 1.25 km / 500 m / 1.25 km)",
+   "segments": [
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ],
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_2x2_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 2x2 Mixed relay, cold water (per leg 500 m / 2.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_3x": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 3x Same-gender relay (per leg 1.25 km / 500 m / 1.25 km)",
+   "segments": [
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ],
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ]
+   ],
+   "legs": 3,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_3x_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 3x Same-gender relay, cold water (per leg 500 m / 2.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 3,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_4x": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 4x Mixed relay (per leg 1.25 km / 500 m / 1.25 km)",
+   "segments": [
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ],
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     1.25,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "aq_relay_4x_cold": {
+   "sport": "aquathlon",
+   "label": "Aquathlon 4x Mixed relay, cold water (per leg 500 m / 2.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "run",
+     2.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A"
+  },
+  "ab_standard": {
+   "sport": "aquabike",
+   "label": "Aquabike standard (1500 m / 40 km)",
+   "segments": [
+    [
+     "swim",
+     1.5,
+     1,
+     1
+    ],
+    [
+     "bike",
+     40.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 2,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A · EOM 2.10.10"
+  },
+  "ab_middle": {
+   "sport": "aquabike",
+   "label": "Aquabike middle distance (1900 m / 90 km)",
+   "segments": [
+    [
+     "swim",
+     1.9,
+     1,
+     1
+    ],
+    [
+     "bike",
+     90.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A (1900–3000 m / 80–90 km)"
+  },
+  "ab_long": {
+   "sport": "aquabike",
+   "label": "Aquabike long distance (3800 m / 180 km)",
+   "segments": [
+    [
+     "swim",
+     3.8,
+     1,
+     1
+    ],
+    [
+     "bike",
+     180.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 2,
+   "window": null,
+   "long": true,
+   "ref": "CR Appendix A (3000–4000 m / 90–200 km) · EOM 2.10.10"
+  },
+  "xt_relay": {
+   "sport": "cross_triathlon",
+   "label": "Cross triathlon Mixed relay (per leg 250 m / 4.5 km / 1.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.25,
+     1,
+     1
+    ],
+    [
+     "mtb",
+     4.5,
+     1,
+     1
+    ],
+    [
+     "trail",
+     1.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (200–250 m / 4–5 km / 1.2–1.6 km)"
+  },
+  "xt_sprint": {
+   "sport": "cross_triathlon",
+   "label": "Cross triathlon sprint (500 m / 11 km / 3.5 km)",
+   "segments": [
+    [
+     "swim",
+     0.5,
+     1,
+     1
+    ],
+    [
+     "mtb",
+     11.0,
+     2,
+     1
+    ],
+    [
+     "trail",
+     3.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (500 m / 10–12 km / 3–4 km)"
+  },
+  "xt_standard": {
+   "sport": "cross_triathlon",
+   "label": "Cross triathlon standard (1500 m / 25 km / 8 km)",
+   "segments": [
+    [
+     "swim",
+     1.5,
+     2,
+     1
+    ],
+    [
+     "mtb",
+     25.0,
+     3,
+     2
+    ],
+    [
+     "trail",
+     8.0,
+     2,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (1000–1500 m / 20–30 km / 6–10 km) · EOM 2.10.11"
+  },
+  "xd_relay": {
+   "sport": "cross_duathlon",
+   "label": "Cross duathlon Mixed relay (per leg 1.5 km / 4.5 km / 0.7 km)",
+   "segments": [
+    [
+     "trail",
+     1.5,
+     1,
+     1
+    ],
+    [
+     "mtb",
+     4.5,
+     1,
+     1
+    ],
+    [
+     "trail",
+     0.7,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (1.2–1.6 km / 4–5 km / 0.6–0.8 km)"
+  },
+  "xd_sprint": {
+   "sport": "cross_duathlon",
+   "label": "Cross duathlon sprint (3.5 km / 11 km / 1.75 km)",
+   "segments": [
+    [
+     "trail",
+     3.5,
+     1,
+     1
+    ],
+    [
+     "mtb",
+     11.0,
+     2,
+     1
+    ],
+    [
+     "trail",
+     1.75,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (3–4 km / 10–12 km / 1.5–2 km)"
+  },
+  "xd_standard": {
+   "sport": "cross_duathlon",
+   "label": "Cross duathlon standard (7 km / 22.5 km / 3.5 km)",
+   "segments": [
+    [
+     "trail",
+     7.0,
+     2,
+     1
+    ],
+    [
+     "mtb",
+     22.5,
+     3,
+     2
+    ],
+    [
+     "trail",
+     3.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 1,
+   "start_line": 4,
+   "window": null,
+   "long": false,
+   "ref": "CR Appendix A (6–8 km / 20–25 km / 3–4 km)"
+  },
+  "wt_relay_2x2": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon 2x2 Mixed relay (per leg 1 km / 2 km / 2 km)",
+   "segments": [
+    [
+     "snowrun",
+     1.0,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     2.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (± 10 %) · EOM 2.10.12 e"
+  },
+  "wt_relay_3x": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon 3x Same-gender relay (per leg 2.5 km / 4.5 km / 3.5 km)",
+   "segments": [
+    [
+     "snowrun",
+     2.5,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     4.5,
+     1,
+     1
+    ],
+    [
+     "ski",
+     3.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 3,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (2–3 km / 4–5 km / 3–4 km) · EOM 2.10.12 e"
+  },
+  "wt_relay_4x": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon 4x Mixed relay (per leg 2.5 km / 4.5 km / 3.5 km)",
+   "segments": [
+    [
+     "snowrun",
+     2.5,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     4.5,
+     1,
+     1
+    ],
+    [
+     "ski",
+     3.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (2–3 km / 4–5 km / 3–4 km) · EOM 2.10.12 e"
+  },
+  "wt_sprint": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon sprint/standard (2 × 2 km / 4 km / 4 km)",
+   "segments": [
+    [
+     "snowrun",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     4.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     4.0,
+     1,
+     1
+    ],
+    [
+     "snowrun",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     4.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     4.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (run + bike + ski + run + bike + ski, ± 10 %) · EOM 2.10.12"
+  },
+  "wt_sprint_ag": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon Age-Group sprint (3.5 km / 5.5 km / 5.5 km)",
+   "segments": [
+    [
+     "snowrun",
+     3.5,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     5.5,
+     1,
+     1
+    ],
+    [
+     "ski",
+     5.5,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (3–4 km / 5–6 km / 5–6 km)"
+  },
+  "wt_standard_ag": {
+   "sport": "winter_triathlon",
+   "label": "Winter triathlon Age-Group standard (4 km / 8 km / 8 km)",
+   "segments": [
+    [
+     "snowrun",
+     4.0,
+     1,
+     1
+    ],
+    [
+     "snowbike",
+     8.0,
+     2,
+     2
+    ],
+    [
+     "ski",
+     8.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (± 10 %)"
+  },
+  "s3_standard": {
+   "sport": "s3_winter",
+   "label": "S3 winter triathlon standard (5 km / 12 km / 8 km)",
+   "segments": [
+    [
+     "snowrun",
+     5.0,
+     1,
+     1
+    ],
+    [
+     "skate",
+     12.0,
+     3,
+     3
+    ],
+    [
+     "ski",
+     8.0,
+     2,
+     2
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (run 4–6 km / skating 10–14 km / ski 7–9 km)"
+  },
+  "wd_relay_2x2": {
+   "sport": "winter_duathlon",
+   "label": "Winter duathlon 2x2 Mixed relay (per leg 1 km / 2 km)",
+   "segments": [
+    [
+     "snowrun",
+     1.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     2.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 4,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 150,
+   "long": false,
+   "ref": "CR Appendix A (± 10 %)"
+  },
+  "wd_sprint": {
+   "sport": "winter_duathlon",
+   "label": "Winter duathlon sprint (2 × 2 km run / 4 km ski)",
+   "segments": [
+    [
+     "snowrun",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     4.0,
+     1,
+     1
+    ],
+    [
+     "snowrun",
+     2.0,
+     1,
+     1
+    ],
+    [
+     "ski",
+     4.0,
+     1,
+     1
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A (run + ski + run + ski, ± 10 %)"
+  },
+  "wd_sprint_ag": {
+   "sport": "winter_duathlon",
+   "label": "Winter duathlon Age-Group sprint (6 km / 12 km)",
+   "segments": [
+    [
+     "snowrun",
+     6.0,
+     2,
+     2
+    ],
+    [
+     "ski",
+     12.0,
+     3,
+     3
+    ]
+   ],
+   "legs": 1,
+   "wheel_stations": 0,
+   "aid_stations": 0,
+   "start_line": 4,
+   "window": 120,
+   "long": false,
+   "ref": "CR Appendix A"
   }
  },
  "FORMAT_ORDER": [
@@ -135,7 +1559,49 @@ WTP.ref = {
   "super_sprint",
   "mixed_relay",
   "middle",
-  "long"
+  "long",
+  "tri_relay_2x2",
+  "tri_relay_3x",
+  "du_super_sprint",
+  "du_sprint",
+  "du_standard",
+  "du_standard_short",
+  "du_middle",
+  "du_long",
+  "du_relay_2x2",
+  "du_relay_3x",
+  "du_relay_4x",
+  "aq_sprint",
+  "aq_sprint_cold",
+  "aq_standard",
+  "aq_standard_cold",
+  "aq_long",
+  "aq_long_cold",
+  "aq_relay_2x2",
+  "aq_relay_2x2_cold",
+  "aq_relay_3x",
+  "aq_relay_3x_cold",
+  "aq_relay_4x",
+  "aq_relay_4x_cold",
+  "ab_standard",
+  "ab_middle",
+  "ab_long",
+  "xt_relay",
+  "xt_sprint",
+  "xt_standard",
+  "xd_relay",
+  "xd_sprint",
+  "xd_standard",
+  "wt_relay_2x2",
+  "wt_relay_3x",
+  "wt_relay_4x",
+  "wt_sprint",
+  "wt_sprint_ag",
+  "wt_standard_ag",
+  "s3_standard",
+  "wd_relay_2x2",
+  "wd_sprint",
+  "wd_sprint_ag"
  ],
  "CATEGORIES": {
   "elite_men": {
@@ -148,7 +1614,13 @@ WTP.ref = {
    "gap_swim": 22,
    "gap_t2": 8,
    "gap_finish": 9,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 24.4,
+   "snowbike_speed": 19.6,
+   "trail_pace": 3.66,
+   "snow_pace": 3.96,
+   "ski_speed": 24.0,
+   "skate_speed": 30.5
   },
   "elite_women": {
    "label": "Elite Women",
@@ -160,7 +1632,13 @@ WTP.ref = {
    "gap_swim": 22,
    "gap_t2": 8,
    "gap_finish": 9,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 22.4,
+   "snowbike_speed": 18.0,
+   "trail_pace": 4.08,
+   "snow_pace": 4.42,
+   "ski_speed": 22.0,
+   "skate_speed": 28.0
   },
   "u23_men": {
    "label": "U23 Men",
@@ -172,7 +1650,13 @@ WTP.ref = {
    "gap_swim": 24,
    "gap_t2": 9,
    "gap_finish": 10,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 23.8,
+   "snowbike_speed": 19.1,
+   "trail_pace": 3.74,
+   "snow_pace": 4.06,
+   "ski_speed": 23.4,
+   "skate_speed": 29.7
   },
   "u23_women": {
    "label": "U23 Women",
@@ -184,7 +1668,13 @@ WTP.ref = {
    "gap_swim": 24,
    "gap_t2": 9,
    "gap_finish": 10,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 21.8,
+   "snowbike_speed": 17.6,
+   "trail_pace": 4.2,
+   "snow_pace": 4.55,
+   "ski_speed": 21.5,
+   "skate_speed": 27.3
   },
   "junior_men": {
    "label": "Junior Men",
@@ -196,7 +1686,13 @@ WTP.ref = {
    "gap_swim": 25,
    "gap_t2": 10,
    "gap_finish": 11,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 23.0,
+   "snowbike_speed": 18.4,
+   "trail_pace": 3.9,
+   "snow_pace": 4.23,
+   "ski_speed": 22.6,
+   "skate_speed": 28.7
   },
   "junior_women": {
    "label": "Junior Women",
@@ -208,7 +1704,13 @@ WTP.ref = {
    "gap_swim": 25,
    "gap_t2": 10,
    "gap_finish": 11,
-   "draft_legal": true
+   "draft_legal": true,
+   "mtb_speed": 21.0,
+   "snowbike_speed": 16.9,
+   "trail_pace": 4.32,
+   "snow_pace": 4.68,
+   "ski_speed": 20.6,
+   "skate_speed": 26.2
   },
   "age_group": {
    "label": "Age Group (draft-illegal)",
@@ -220,7 +1722,13 @@ WTP.ref = {
    "gap_swim": 90,
    "gap_t2": 55,
    "gap_finish": 70,
-   "draft_legal": false
+   "draft_legal": false,
+   "mtb_speed": 20.2,
+   "snowbike_speed": 16.2,
+   "trail_pace": 4.68,
+   "snow_pace": 5.07,
+   "ski_speed": 19.8,
+   "skate_speed": 25.2
   },
   "para": {
    "label": "Para triathlon",
@@ -232,7 +1740,13 @@ WTP.ref = {
    "gap_swim": 60,
    "gap_t2": 40,
    "gap_finish": 45,
-   "draft_legal": false
+   "draft_legal": false,
+   "mtb_speed": 19.0,
+   "snowbike_speed": 15.3,
+   "trail_pace": 5.04,
+   "snow_pace": 5.46,
+   "ski_speed": 18.7,
+   "skate_speed": 23.8
   }
  },
  "CATEGORY_ORDER": [
@@ -353,6 +1867,18 @@ WTP.ref = {
    "TOC §11"
   ],
   [
+   "ski_pre",
+   20,
+   "Ski / skating course checked before the first athlete",
+   "TOC §26"
+  ],
+  [
+   "ski_post",
+   5,
+   "Ski officials: after the last athlete leaves the ski leg",
+   "TOC §26"
+  ],
+  [
    "aid_pre",
    30,
    "Aid stations ready before first runner (sealed water)",
@@ -471,6 +1997,8 @@ WTP.ref = {
   "lap_post",
   "run_pre",
   "run_post",
+  "ski_pre",
+  "ski_post",
   "aid_pre",
   "aid_post",
   "pb_pre",
@@ -595,7 +2123,7 @@ WTP.ref = {
    "start",
    "bike_pre",
    -1,
-   "t2_last",
+   "bike_last",
    "bike_post",
    1,
    "TOC §7, §9"
@@ -649,6 +2177,16 @@ WTP.ref = {
    "run_post",
    1,
    "TOC §11"
+  ],
+  "ski": [
+   "Ski / skating course",
+   "ski_first",
+   "ski_pre",
+   -1,
+   "ski_last",
+   "ski_post",
+   1,
+   "TOC §26 · CR 19"
   ],
   "last_runner": [
    "Last runner",
@@ -879,7 +2417,7 @@ WTP.ref = {
     "swim"
    ],
    1,
-   "all",
+   "swim",
    false,
    null,
    null,
@@ -911,7 +2449,7 @@ WTP.ref = {
     "bike"
    ],
    1,
-   "all",
+   "bike",
    false,
    null,
    null,
@@ -927,7 +2465,7 @@ WTP.ref = {
     "run"
    ],
    1,
-   "all",
+   "run",
    false,
    null,
    null,
@@ -959,7 +2497,7 @@ WTP.ref = {
     "penalty_box"
    ],
    1,
-   "all",
+   "run",
    false,
    null,
    null,
@@ -1023,7 +2561,7 @@ WTP.ref = {
     "bike"
    ],
    1,
-   "all",
+   "road_bike",
    false,
    null,
    null,
@@ -1055,7 +2593,7 @@ WTP.ref = {
     "swim"
    ],
    1,
-   "all",
+   "swim",
    false,
    null,
    null,
@@ -1088,11 +2626,27 @@ WTP.ref = {
     "dismount"
    ],
    1,
-   "all",
+   "bike",
    false,
    null,
    null,
    18,
+   true
+  ],
+  [
+   "chief_ski",
+   "Chief Ski",
+   "TOC §26",
+   "primary",
+   [
+    "ski"
+   ],
+   1,
+   "ski",
+   false,
+   null,
+   null,
+   20,
    true
   ],
   [
@@ -1104,7 +2658,7 @@ WTP.ref = {
     "last_runner"
    ],
    1,
-   "all",
+   "run_last",
    false,
    null,
    null,
@@ -1249,7 +2803,7 @@ WTP.ref = {
     "dismount"
    ],
    1,
-   "all",
+   "bike",
    false,
    null,
    "cro",
@@ -1281,7 +2835,7 @@ WTP.ref = {
     "asst_t2"
    ],
    1,
-   "all",
+   "t2",
    false,
    null,
    null,
@@ -1297,7 +2851,7 @@ WTP.ref = {
     "bike"
    ],
    1,
-   "draft_legal",
+   "draft_road",
    false,
    null,
    null,
@@ -1313,7 +2867,7 @@ WTP.ref = {
     "bike_penalty"
    ],
    "bike_pb",
-   "non_drafting",
+   "non_drafting_bike",
    false,
    null,
    null,
@@ -1361,7 +2915,7 @@ WTP.ref = {
     "asst_penalty"
    ],
    1,
-   "all",
+   "run",
    false,
    null,
    "chief_swim",
@@ -1409,12 +2963,28 @@ WTP.ref = {
     "tz_checkin"
    ],
    1,
-   "non_drafting",
+   "non_drafting_bike",
    false,
    null,
    null,
    54,
    false
+  ],
+  [
+   "asst_ski",
+   "Assistant Ski / skating course",
+   "TOC §26",
+   "secondary",
+   [
+    "ski"
+   ],
+   1,
+   "ski",
+   false,
+   null,
+   null,
+   55,
+   true
   ],
   [
    "chaperone",
@@ -1541,7 +3111,7 @@ WTP.ref = {
     "swim"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "swim",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1573,7 +3143,7 @@ WTP.ref = {
     "bike"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1589,7 +3159,7 @@ WTP.ref = {
     "run"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "run",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1621,7 +3191,7 @@ WTP.ref = {
     "penalty_box"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "run",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1685,7 +3255,7 @@ WTP.ref = {
     "bike"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "road_bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1717,7 +3287,7 @@ WTP.ref = {
     "swim"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "swim",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1750,11 +3320,27 @@ WTP.ref = {
     "dismount"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
    "priority": 18,
+   "proposed": true
+  },
+  "chief_ski": {
+   "key": "chief_ski",
+   "title": "Chief Ski",
+   "toc": "TOC §26",
+   "kind": "primary",
+   "activities": [
+    "ski"
+   ],
+   "count": 1,
+   "applies": "ski",
+   "all_day": false,
+   "holder_rules": null,
+   "prefer_holder": null,
+   "priority": 20,
    "proposed": true
   },
   "asst_run": {
@@ -1766,7 +3352,7 @@ WTP.ref = {
     "last_runner"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "run_last",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1911,7 +3497,7 @@ WTP.ref = {
     "dismount"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": "cro",
@@ -1943,7 +3529,7 @@ WTP.ref = {
     "asst_t2"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "t2",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1959,7 +3545,7 @@ WTP.ref = {
     "bike"
    ],
    "count": 1,
-   "applies": "draft_legal",
+   "applies": "draft_road",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -1975,7 +3561,7 @@ WTP.ref = {
     "bike_penalty"
    ],
    "count": "bike_pb",
-   "applies": "non_drafting",
+   "applies": "non_drafting_bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
@@ -2023,7 +3609,7 @@ WTP.ref = {
     "asst_penalty"
    ],
    "count": 1,
-   "applies": "all",
+   "applies": "run",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": "chief_swim",
@@ -2071,12 +3657,28 @@ WTP.ref = {
     "tz_checkin"
    ],
    "count": 1,
-   "applies": "non_drafting",
+   "applies": "non_drafting_bike",
    "all_day": false,
    "holder_rules": null,
    "prefer_holder": null,
    "priority": 54,
    "proposed": false
+  },
+  "asst_ski": {
+   "key": "asst_ski",
+   "title": "Assistant Ski / skating course",
+   "toc": "TOC §26",
+   "kind": "secondary",
+   "activities": [
+    "ski"
+   ],
+   "count": 1,
+   "applies": "ski",
+   "all_day": false,
+   "holder_rules": null,
+   "prefer_holder": null,
+   "priority": 55,
+   "proposed": true
   },
   "chaperone": {
    "key": "chaperone",
@@ -2401,12 +4003,31 @@ WTP.ref = {
   "age_group": "Age-Group team managers & coaches"
  },
  "START_WINDOWS": {
+  "standard": 180,
   "sprint": 120,
   "super_sprint": 120,
-  "standard": 180,
-  "mixed_relay": 150
+  "mixed_relay": 150,
+  "tri_relay_2x2": 150,
+  "tri_relay_3x": 150,
+  "du_super_sprint": 120,
+  "du_sprint": 120,
+  "du_standard": 180,
+  "du_standard_short": 180,
+  "du_relay_2x2": 150,
+  "du_relay_3x": 150,
+  "du_relay_4x": 150,
+  "wt_relay_2x2": 150,
+  "wt_relay_3x": 150,
+  "wt_relay_4x": 150,
+  "wt_sprint": 120,
+  "wt_sprint_ag": 120,
+  "wt_standard_ag": 120,
+  "s3_standard": 120,
+  "wd_relay_2x2": 150,
+  "wd_sprint": 120,
+  "wd_sprint_ag": 120
  },
- "REFERENCES": "References used for all default values\n• World Triathlon Competition Rules (2 Dec 2026, in force from 2027): distances (Appendix A), start procedure\n  (4.5, 4.7), water temperature and wetsuit decision 1 h before start (4.2 e, 4.4 f), Elite penalties served at\n  run penalty box (3.3 b, 3.5 e), draft-illegal bike equipment – handlebars, bottles, top tube (5.2 g),\n  lapped athletes (5.4), wheel stations (5.9), bike penalty boxes one per 10 km / 30 km (10.8 b),\n  Technical Officials and Competition Jury (11.2, 12.6).\n• World Triathlon Technical Officials' Checklist 2025: pre-event, event and post-event duties of every\n  position (sections 1–24), assistant numbers, radio protocol (21).\n• Briefings: Elite athletes' briefing at 16:00 the day before the first competition day; other categories the day\n  before their first race; Major Games and Recognised Games one or two days before the first competition day;\n  coaches' meeting 1 h before (CR 2.7 b). Age-Group mixed relay team confirmation 19:00–20:00 the day before\n  (CR 16.13 e). Jury meets after the briefing, 1 h before each\n  start and after the last finisher (CR 12.9). Protest windows after results: Elite standard/shorter 5 + 15 min,\n  middle/long and Age-Group 15 + 30 min (CR 12.4).\n• ITU Event Organisers' Manual 2019 (Masterfile): race-week meetings (Table 14: TOs' meeting, start and finish\n  rehearsals, motorbike & boat drivers' briefing, timing, medical, TV), swim and bike familiarisation (3.2.8),\n  TO briefings and de-briefings on competition days (2.13), minimum time between Elite starts (2.10.2 Table 3),\n  back-to-back race schedule example (lounge −75/−30 min,\n  transition −60/−15 min, introduction −10 min), lap guidance, TO motorbikes (3.4.3), penalty box (4.13),\n  radio talk groups (6.6.2: TO group min. 12 radios + 1 VCC radio), TO equipment list (25 radios).\n• Typical Elite split times are not in these documents: they are editable defaults.\n",
+ "REFERENCES": "References used for all default values\n• World Triathlon Competition Rules (2 Dec 2026, in force from 2027): distances (Appendix A), start procedure\n  (4.5, 4.7), water temperature and wetsuit decision 1 h before start (4.2 e, 4.4 f), Elite penalties served at\n  run penalty box (3.3 b, 3.5 e), draft-illegal bike equipment – handlebars, bottles, top tube (5.2 g),\n  lapped athletes (5.4), wheel stations (5.9), bike penalty boxes one per 10 km / 30 km (10.8 b),\n  Technical Officials and Competition Jury (11.2, 12.6).\n• World Triathlon Technical Officials' Checklist 2025: pre-event, event and post-event duties of every\n  position (sections 1–24), assistant numbers, radio protocol (21); winter triathlon – Chief Ski, ski check (26).\n• Multisports (CR Appendix A, I; EOM 2.10.5–2.10.12): duathlon, aquathlon (also cold water / para: swim + run),\n  aquabike, cross triathlon and duathlon, winter triathlon, S3 winter triathlon and winter duathlon, with their\n  relays. Where the rules give a range the default is inside it; paces for mountain bike, cross-country run,\n  running on snow, skiing and skating are estimates to edit for the course. Officials follow the legs: no swim\n  officials without a swim, no motorbikes or wheel stations without a road bike leg, Chief Ski for winter races.\n• Briefings: Elite athletes' briefing at 16:00 the day before the first competition day; other categories the day\n  before their first race; Major Games and Recognised Games one or two days before the first competition day;\n  coaches' meeting 1 h before (CR 2.7 b). Age-Group mixed relay team confirmation 19:00–20:00 the day before\n  (CR 16.13 e). Jury meets after the briefing, 1 h before each\n  start and after the last finisher (CR 12.9). Protest windows after results: Elite standard/shorter 5 + 15 min,\n  middle/long and Age-Group 15 + 30 min (CR 12.4).\n• ITU Event Organisers' Manual 2019 (Masterfile): race-week meetings (Table 14: TOs' meeting, start and finish\n  rehearsals, motorbike & boat drivers' briefing, timing, medical, TV), swim and bike familiarisation (3.2.8),\n  TO briefings and de-briefings on competition days (2.13), minimum time between Elite starts (2.10.2 Table 3),\n  back-to-back race schedule example (lounge −75/−30 min,\n  transition −60/−15 min, introduction −10 min), lap guidance, TO motorbikes (3.4.3), penalty box (4.13),\n  radio talk groups (6.6.2: TO group min. 12 radios + 1 VCC radio), TO equipment list (25 radios).\n• Typical Elite split times are not in these documents: they are editable defaults.\n",
  "TO_LEVELS": [
   [
    "1",
@@ -2430,12 +4051,153 @@ WTP.ref = {
   ]
  ],
  "RULES_EDITION": "2026-12-02",
+ "DISCIPLINES": {
+  "swim": {
+   "label": "Swim",
+   "unit": "m",
+   "pace": "swim_pace",
+   "kind": "per100m",
+   "group": "swim"
+  },
+  "bike": {
+   "label": "Bike",
+   "unit": "km",
+   "pace": "bike_speed",
+   "kind": "speed",
+   "group": "bike"
+  },
+  "mtb": {
+   "label": "Mountain bike",
+   "unit": "km",
+   "pace": "mtb_speed",
+   "kind": "speed",
+   "group": "bike"
+  },
+  "snowbike": {
+   "label": "Bike (snow)",
+   "unit": "km",
+   "pace": "snowbike_speed",
+   "kind": "speed",
+   "group": "bike"
+  },
+  "run": {
+   "label": "Run",
+   "unit": "km",
+   "pace": "run_pace",
+   "kind": "pace",
+   "group": "run"
+  },
+  "trail": {
+   "label": "Cross-country run",
+   "unit": "km",
+   "pace": "trail_pace",
+   "kind": "pace",
+   "group": "run"
+  },
+  "snowrun": {
+   "label": "Run (snow)",
+   "unit": "km",
+   "pace": "snow_pace",
+   "kind": "pace",
+   "group": "run"
+  },
+  "ski": {
+   "label": "Ski",
+   "unit": "km",
+   "pace": "ski_speed",
+   "kind": "speed",
+   "group": "ski"
+  },
+  "skate": {
+   "label": "Skating",
+   "unit": "km",
+   "pace": "skate_speed",
+   "kind": "speed",
+   "group": "ski"
+  }
+ },
+ "PACE_LABELS": {
+  "swim_pace": "Swim pace (min/100 m)",
+  "bike_speed": "Bike speed (km/h)",
+  "run_pace": "Run pace (min/km)",
+  "mtb_speed": "Mountain bike speed (km/h)",
+  "snowbike_speed": "Mountain bike on snow (km/h)",
+  "trail_pace": "Cross-country run pace (min/km)",
+  "snow_pace": "Run on snow pace (min/km)",
+  "ski_speed": "Cross-country ski speed (km/h)",
+  "skate_speed": "Skating speed (km/h)"
+ },
+ "SPORTS": {
+  "triathlon": {
+   "label": "Triathlon",
+   "ref": "CR Appendix A"
+  },
+  "duathlon": {
+   "label": "Duathlon",
+   "ref": "CR Appendix A"
+  },
+  "aquathlon": {
+   "label": "Aquathlon",
+   "ref": "CR Appendix A"
+  },
+  "aquabike": {
+   "label": "Aquabike",
+   "ref": "CR Appendix A"
+  },
+  "cross_triathlon": {
+   "label": "Cross triathlon",
+   "ref": "CR Appendix A · CR 18"
+  },
+  "cross_duathlon": {
+   "label": "Cross duathlon",
+   "ref": "CR Appendix A · CR 18"
+  },
+  "winter_triathlon": {
+   "label": "Winter triathlon",
+   "ref": "CR Appendix A · CR 19 · TOC §26"
+  },
+  "s3_winter": {
+   "label": "S3 winter triathlon",
+   "ref": "CR Appendix A · CR 19"
+  },
+  "winter_duathlon": {
+   "label": "Winter duathlon",
+   "ref": "CR Appendix A · CR 19"
+  }
+ },
+ "SPORT_ORDER": [
+  "triathlon",
+  "duathlon",
+  "aquathlon",
+  "aquabike",
+  "cross_triathlon",
+  "cross_duathlon",
+  "winter_triathlon",
+  "s3_winter",
+  "winter_duathlon"
+ ],
+ "PACE_KEYS": [
+  "swim_pace",
+  "bike_speed",
+  "run_pace",
+  "mtb_speed",
+  "snowbike_speed",
+  "trail_pace",
+  "snow_pace",
+  "ski_speed",
+  "skate_speed",
+  "t1",
+  "t2",
+  "gap_swim",
+  "gap_t2",
+  "gap_finish"
+ ],
  "NON_BLOCKING": [
   "race_presence"
  ]
 };
 WTP.ref.APP_NAME = 'Technical Officials Scheduler';
 WTP.ref.APP_SHORT = 'TO Scheduler';
-WTP.ref.APP_VERSION = '1.0.5';
+WTP.ref.APP_VERSION = '1.1.0';
 WTP.ref.FILE_SUFFIX = '.wtplan.json';
 if (typeof module !== 'undefined') module.exports = WTP;

@@ -35,12 +35,12 @@ const URL = process.env.APP_URL || 'http://localhost:8765/index.html';
   // What's new
   await p.evaluate(() => WTP.App.go('whatsnew'));
   const wn = await p.locator('main, #content, body').first().innerText();
-  console.log({ ev1, level, offLevel: out.off1[7], tlRow: out.tlRow.slice(11), errors });
+  console.log({ ev1, level, offLevel: out.off1[7], tlRow: out.tlRow.slice(8), errors });
   const ok = ev1.sunrise === '06:30' && /^19:1\d$/.test(ev1.sunset) && ev1.moved === 'sunrise' && ev1.start === '06:45' &&
     /start moved from 06:15 to 06:45/.test(ev1.notes.join(' ')) && /06:30/.test(ev1.table) &&
     /The plan uses 06:45/.test(raceText) && /Rising tide at the start: high water 08:40 \(1\.3 m\)/.test(raceText) &&
     level === '3b' && out.offHead[7] === 'TO level' && out.off1[7] === 'Level 3b' &&
-    out.tlHead[12] === 'Sunrise' && out.tlRow[11] === '06:15' && out.tlRow[12] === '06:30' && out.tlRow[14] === 'Start moved to after sunrise' &&
+    out.tlHead[9] === 'Sunrise' && out.tlRow[8] === '06:15' && out.tlRow[9] === '06:30' && out.tlRow[11] === 'Start moved to after sunrise' &&
     /Sunrise \/ sunset/.test(out.guide) && /High water 08:40 \(1\.3 m\)/.test(out.guide) &&
     /Version 1\.0\.3/.test(wn) && /TO certification level/.test(wn) && !errors.length;
   console.log(ok ? 'daylight ui ok' : 'daylight ui FAILED');

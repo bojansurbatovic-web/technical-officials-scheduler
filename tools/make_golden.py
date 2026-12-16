@@ -82,6 +82,17 @@ def tw4(ev):
 mk("rules_2027", [R("sprint", "elite_women", "09:00", date="2027-06-12"), R("standard", "age_group", "08:00", date="2027-06-13"),
                   R("mixed_relay", "age_group", "14:00", date="2027-06-13")], 22, tweak=tw4)
 
+# Multisports (CR Appendix A, 2 Dec 2026): a festival with duathlon, aquathlon and aquabike, cross races, winter races
+mk("multisport_festival", [R("du_sprint", "elite_men", "09:00", date="2027-05-01"), R("du_sprint", "elite_women", "11:00", date="2027-05-01"),
+                           R("du_standard", "age_group", "08:00", date="2027-05-02"), R("aq_sprint", "elite_men", "15:00", date="2027-05-02"),
+                           R("aq_standard_cold", "para", "16:00", date="2027-05-02"), R("ab_long", "age_group", "09:15", date="2027-05-03"),
+                           R("du_relay_2x2", "elite_men", "14:00", date="2027-05-03")], 30, date="2027-05-01")
+mk("cross_races", [R("xt_standard", "elite_women", "10:00"), R("xt_relay", "junior_men", "14:00"),
+                   R("xd_sprint", "age_group", "10:00", date="2027-06-13")], 18)
+mk("winter_races", [R("wt_sprint", "elite_men", "10:00", date="2027-02-10"), R("wt_relay_2x2", "elite_men", "13:00", date="2027-02-10"),
+                    R("s3_standard", "age_group", "10:00", date="2027-02-11"), R("wd_sprint", "junior_women", "12:30", date="2027-02-11")],
+   16, date="2027-02-10")
+
 def summary(ev, res):
     rnd = lambda x: None if x is None else round(x, 6)
     return {
@@ -93,7 +104,9 @@ def summary(ev, res):
         "wt": [[w["name"], len(w["duties"]), w["conflicts"]] for w in res["wt_officials"]],
         "radios": res["radios"], "warnings": res["warnings"], "daylight": res["daylight"], "dates": [d.isoformat() for d in res["dates"]],
         "multiday": res["multiday"], "n_conflict": res["n_conflict"], "n_tight": res["n_tight"],
-        "timelines": {k: {m: rnd(v) for m, v in tl.items() if m != "_segments"} for k, tl in res["timelines"].items()},
+        "timelines": {k: {m: rnd(v) for m, v in tl.items() if not m.startswith("_")} for k, tl in res["timelines"].items()},
+    "legs": {k: [[x["d"], rnd(x["min"]), rnd(x["t"])] for x in tl["_legs"]] for k, tl in res["timelines"].items()},
+    "milestones": {r["id"]: [k for k, _l in E.milestones(r)] for r in ev["races"]},
         "fmt": [res["fmt"](m) for m in (0, 599.5, 1439.99, 1500.25, 3000)],
         "run_sheet": [[x["race"], x["item"], rnd(x["time"])] for x in E.run_sheet(ev, res)],
     }

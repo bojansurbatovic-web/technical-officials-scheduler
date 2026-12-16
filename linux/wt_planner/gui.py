@@ -145,6 +145,22 @@ def field(text, widget):
     return b
 
 
+def format_label(key):
+    """Format name for lists: the sport is named for triathlon too ("Triathlon standard distance (…)")."""
+    f = ref.FORMATS[key]
+    return "Triathlon " + f["label"][0].lower() + f["label"][1:] if f["sport"] == "triathlon" else f["label"]
+
+
+def course_summary(r):
+    """"Run 1 5 km×2 · Bike 20 km×4 · Run 2 2.5 km" for the race table."""
+    out = []
+    for name, seg in zip(E.leg_names(r), E.segments(r)):
+        d = f"{round(float(seg['km']) * 1000, 3):g} m" if seg["d"] == "swim" else f"{float(seg['km']):g} km"
+        n = int(seg.get("laps", 1))
+        out.append(f"{name} {d}" + (f"×{n}" if n > 1 else ""))
+    return " · ".join(out)
+
+
 def screen_workarea():
     """(width, height) of the usable screen area, or None."""
     try:
@@ -264,6 +280,13 @@ def refresh_sun(ev):
 
 
 WHATS_NEW = [
+    ("1.6.0", "December 2026", [
+        "New sports from the World Triathlon Competition Rules (Appendix A): duathlon, aquathlon (also the cold-water / para swim + run version), aquabike, cross triathlon and cross duathlon, winter triathlon, S3 winter triathlon and winter duathlon – with their relays, plus 2x2 mixed and 3x same-gender relays for triathlon.",
+        "Every race has a sport: the legs, distances and laps follow it (e.g. run 1 / bike / run 2 for duathlon), and the timeline is calculated leg by leg.",
+        "Officials follow the legs: no swim officials without a swim, no motorbikes, mount line or wheel stations without a bike leg, and a Chief Ski (TO Checklist §26) for winter races.",
+        "Briefings and course familiarisations are held per sport; start windows follow the Event Organiser's Manual (Table 3).",
+        "Paces for mountain bike, cross-country and snow running, skiing and skating – estimates you can edit for your course.",
+        "Excel, run sheet and athletes' guide name each race's legs; existing plans open unchanged.",]),
     ("1.5.1", "December 2026", [
         "World Triathlon Competition Rules of 2 December 2026 (in force from 2027).",
         "Wetsuit decision 1 hour before the start (CR 4.4 f): the water temperature reading now runs 70–60 min before the start, and the Jury meeting 1 h before each race includes the wetsuit decision. Saved plans with the old 62–50 min times are moved automatically.",
@@ -607,24 +630,19 @@ class MainWindow(Gtk.ApplicationWindow):
         items += [field("Event type", self.f_mg), field("Athletes' briefings (Major / Recognised Games)", self.f_bd)]
         outer.pack_start(flow(*items), False, False, 0)
 
-        outer.pack_start(label("Races – edit cells directly (format/category reset distances, laps and paces)", bold=True), False, False, 4)
-        # id, name, format, category, start, legs, swim_m, bike_km, run_km, lap s, lap b, lap r, wheel, aid, start_line, draft
+        outer.pack_start(label("Races – edit cells directly (format/category reset legs, laps and paces; every sport of CR Appendix A)", bold=True), False, False, 4)
+        # id, name, format, category, start, relay legs, course summary, (7-11 unused), wheel, aid, start_line, draft, date
         self.race_store = Gtk.ListStore(str, str, str, str, str, str, str, str, str, str, str, str, str, str, str, bool, str)
         self.race_tree = Gtk.TreeView(model=self.race_store)
-        self.fmt_labels = [ref.FORMATS[k]["label"] for k in ref.FORMAT_ORDER]
+        self.fmt_labels = [format_label(k) for k in ref.FORMAT_ORDER]
         self.cat_labels = [ref.CATEGORIES[k]["label"] for k in ref.CATEGORY_ORDER]
         text_column(self.race_tree, "Race name", 1, True, self._on_race_edit, width=180, expand=True)
         combo_column(self.race_tree, "Format", 2, str_model(self.fmt_labels), self._on_race_edit, width=220)
         combo_column(self.race_tree, "Category", 3, str_model(self.cat_labels), self._on_race_edit, width=140)
         text_column(self.race_tree, "Date", 16, True, self._on_race_edit, width=95)
         text_column(self.race_tree, "Start", 4, True, self._on_race_edit, width=60)
-        spin_column(self.race_tree, "Legs", 5, 1, 8, 1, 0, self._on_race_edit)
-        spin_column(self.race_tree, "Swim m", 6, 100, 5000, 50, 0, self._on_race_edit)
-        spin_column(self.race_tree, "Bike km", 7, 1, 200, 0.5, 1, self._on_race_edit)
-        spin_column(self.race_tree, "Run km", 8, 0.5, 50, 0.1, 1, self._on_race_edit)
-        spin_column(self.race_tree, "Swim laps", 9, 1, 6, 1, 0, self._on_race_edit)
-        spin_column(self.race_tree, "Bike laps", 10, 1, 20, 1, 0, self._on_race_edit)
-        spin_column(self.race_tree, "Run laps", 11, 1, 10, 1, 0, self._on_race_edit)
+        spin_column(self.race_tree, "Relay legs", 5, 1, 8, 1, 0, self._on_race_edit)
+        text_column(self.race_tree, "Course (distance × laps – edit below)", 6, False, width=260)
         spin_column(self.race_tree, "Wheel st.", 12, 0, 4, 1, 0, self._on_race_edit)
         spin_column(self.race_tree, "Aid st.", 13, 0, 20, 1, 0, self._on_race_edit)
         spin_column(self.race_tree, "Start-line TOs", 14, 0, 12, 1, 0, self._on_race_edit)
@@ -650,15 +668,32 @@ class MainWindow(Gtk.ApplicationWindow):
         tbox.set_border_width(8)
         titems = []
         self.tw = {}
+        # legs of the selected race: distance and laps (swim in metres)
+        self.leg_store = Gtk.ListStore(str, str, str, int)   # leg name, distance, laps, index
+        self.leg_tree = Gtk.TreeView(model=self.leg_store)
+        text_column(self.leg_tree, "Leg", 0, width=170)
+        text_column(self.leg_tree, "Distance (m for swim, km)", 1, True, self._on_leg_edit, width=150)
+        spin_column(self.leg_tree, "Laps", 2, 1, 20, 1, 0, self._on_leg_edit)
+        tbox.pack_start(label("Legs of the selected race", bold=True), False, False, 0)
+        tbox.pack_start(scrolled(self.leg_tree, 120), False, False, 0)
+        self.pace_boxes = {}
         pace_fields = [("swim_pace", "Swim pace (min/100 m)", 0.8, 4, 0.01, 3), ("bike_speed", "Bike speed (km/h)", 15, 55, 0.1, 1),
-                       ("run_pace", "Run pace (min/km)", 2.5, 9, 0.01, 2), ("t1", "T1 (min)", 0.2, 10, 0.05, 2),
+                       ("run_pace", "Run pace (min/km)", 2.5, 9, 0.01, 2),
+                       ("mtb_speed", "Mountain bike speed (km/h) – estimate", 8, 40, 0.1, 1),
+                       ("snowbike_speed", "Mountain bike on snow (km/h) – estimate", 5, 35, 0.1, 1),
+                       ("trail_pace", "Cross-country run pace (min/km) – estimate", 2.5, 12, 0.01, 2),
+                       ("snow_pace", "Run on snow pace (min/km) – estimate", 2.5, 12, 0.01, 2),
+                       ("ski_speed", "Cross-country ski speed (km/h) – estimate", 5, 40, 0.1, 1),
+                       ("skate_speed", "Skating speed (km/h) – estimate", 5, 50, 0.1, 1), ("t1", "T1 (min)", 0.2, 10, 0.05, 2),
                        ("t2", "T2 (min)", 0.2, 10, 0.05, 2), ("gap_swim", "Last out of water (+% of swim)", 0, 300, 1, 0),
                        ("gap_t2", "Last into T2 (+% of time to T2)", 0, 300, 1, 0), ("gap_finish", "Last finisher (+% of winning time)", 0, 300, 1, 0)]
         for k, t, lo, hi, st, dg in pace_fields:
             sb = spin(lo, hi, st, dg)
             sb.connect("value-changed", self._on_race_tweak, "paces", k)
             self.tw[("paces", k)] = sb
-            titems.append(field(t, sb))
+            fb = field(t, sb)
+            self.pace_boxes[k] = fb
+            titems.append(fb)
         for k, t in ref.SCHEDULE_LABELS.items():
             sb = spin(0, 240, 1, 0)
             sb.connect("value-changed", self._on_race_tweak, "schedule", k)
@@ -769,14 +804,6 @@ class MainWindow(Gtk.ApplicationWindow):
                     race["start"] = E.fmt_hhmm(t)
             elif idx == 5:
                 race["legs"] = max(1, int(to_float(text, race["legs"])))
-            elif idx == 6:
-                race["swim_m"] = int(to_float(text, race["swim_m"]))
-            elif idx == 7:
-                race["bike_km"] = to_float(text, race["bike_km"])
-            elif idx == 8:
-                race["run_km"] = to_float(text, race["run_km"])
-            elif idx in (9, 10, 11):
-                race["laps"][("swim", "bike", "run")[idx - 9]] = max(1, int(to_float(text, 1)))
             elif idx == 12:
                 race["wheel_stations"] = max(0, int(to_float(text, 0)))
             elif idx == 13:
@@ -812,6 +839,16 @@ class MainWindow(Gtk.ApplicationWindow):
         self._loading = True
         for (grp, k), sb in self.tw.items():
             sb.set_value(float(race[grp].get(k, 0)))
+        used = {ref.DISCIPLINES[x["d"]]["pace"] for x in E.segments(race) if x["d"] in ref.DISCIPLINES}
+        n = len(E.segments(race))
+        for k, fb in self.pace_boxes.items():
+            show = k in used or k in ("t1", "gap_swim", "gap_finish") or (k in ("t2", "gap_t2") and n > 2) \
+                or k not in ref.PACE_LABELS and k not in ("t2", "gap_t2")
+            fb.set_visible(bool(show))
+        self.leg_store.clear()
+        for i, (name, seg) in enumerate(zip(E.leg_names(race), E.segments(race))):
+            dist = f"{round(float(seg['km']) * 1000, 3):g}" if seg["d"] == "swim" else f"{float(seg['km']):g}"
+            self.leg_store.append([name, dist, str(int(seg.get("laps", 1))), i])
         for en, key in ((self.sun_rise, "sunrise"), (self.sun_set, "sunset")):
             if en.get_text() != (race.get(key) or "") and not en.has_focus():
                 en.set_text(race.get(key) or "")
@@ -914,11 +951,11 @@ class MainWindow(Gtk.ApplicationWindow):
         F = self.result["fmt"]
         sg = tl["_segments"]
         legs = f"{sg['legs']} legs × " if sg["legs"] > 1 else ""
+        swim = f" · last out of water {F(tl['swim_last_out'])}" if E.race_applies(race, "swim") else ""
+        bike = f" · leader T2 {F(tl['t2_first'])} · last T2 {F(tl['t2_last'])}" if E.race_applies(race, "bike") else ""
         self.race_summary.set_markup(
-            f"<b>{GLib.markup_escape_text(race['name'])}</b>: {legs}swim {E.fmt_dur(sg['swim'])} · T1 {E.fmt_dur(sg['t1'])} · "
-            f"bike {E.fmt_dur(sg['bike'])} · T2 {E.fmt_dur(sg['t2'])} · run {E.fmt_dur(sg['run'])}   →   "
-            f"start {F(tl['start'])} · last out of water {F(tl['swim_last_out'])} · "
-            f"leader T2 {F(tl['t2_first'])} · last T2 {F(tl['t2_last'])} · "
+            f"<b>{GLib.markup_escape_text(race['name'])}</b>: {legs}{GLib.markup_escape_text(X.splits(race, tl))}   →   "
+            f"start {F(tl['start'])}{swim}{bike} · "
             f"<b>winner {F(tl['winner'])}</b> · last finisher {F(tl['last_finisher'])} · "
             f"medals {F(tl['medal'])}"
             + "".join(f"\n⚠ {GLib.markup_escape_text(w)}" for w in self.result.get("warnings", [])
@@ -939,6 +976,23 @@ class MainWindow(Gtk.ApplicationWindow):
             st = f"☀ In daylight. Starts between {E.fmt_hhmm(d['earliest'])} and {E.fmt_hhmm(d['latest'])} keep it so."
         tat = E.tide_at_start(race)
         self.dl_status.set_text(st + (f"\n{tat}" if tat else ""))
+
+    def _on_leg_edit(self, renderer, path, text, idx):
+        race = self._current_race()
+        if race is None:
+            return
+        i = self.leg_store[path][3]
+        seg = race["segments"][i]
+
+        def apply():
+            if idx == 1:
+                v = max(0.0, to_float(text, -1))
+                if v >= 0:
+                    seg["km"] = v / 1000.0 if seg["d"] == "swim" else v
+            else:
+                seg["laps"] = max(1, int(to_float(text, seg.get("laps", 1))))
+            E.sync_legacy(race)
+        self.edit(apply)
 
     def _on_race_tweak(self, sb, grp, key):
         if self._loading:
@@ -1305,7 +1359,11 @@ class MainWindow(Gtk.ApplicationWindow):
 
     APPLIES_TXT = {"all": "all races", "draft_legal": "draft-legal races", "non_drafting": "draft-illegal races",
                    "relay": "relay races", "laps": "multi-lap races", "run_laps": "multi-lap runs",
-                   "wheel": "races with wheel stations", "aid": "races with aid stations", "bike_laps": "multi-lap bikes"}
+                   "wheel": "races with wheel stations", "aid": "races with aid stations", "bike_laps": "multi-lap bikes",
+                   "swim": "races with a swim", "bike": "races with a bike leg", "road_bike": "races with a road bike leg",
+                   "run": "races with a run", "run_last": "races that finish with a run", "ski": "winter races (ski / skating)",
+                   "t2": "races with a second transition", "draft_road": "draft-legal road bike races",
+                   "non_drafting_bike": "draft-illegal bike races"}
 
     def _on_pos_toggle(self, renderer, path, idx):
         key = self.pos_store[path][0]
@@ -1810,10 +1868,10 @@ class MainWindow(Gtk.ApplicationWindow):
         text_column(tree, "Milestone", 2, width=300, expand=True, weight_idx=4)
         box.pack_start(scrolled(tree, 260), True, True, 0)
         box.pack_start(label("Splits per race", bold=True), False, False, 0)
-        self.s_store = Gtk.ListStore(str, str, str, str, str, str, str, str, str, str, str)
+        self.s_store = Gtk.ListStore(str, str, str, str, str, str, str)
         st = Gtk.TreeView(model=self.s_store)
-        for i, t in enumerate(["Race", "Start", "Swim", "T1", "Bike", "T2", "Run", "Leg time", "Winner", "Last finisher", "Medals"]):
-            text_column(st, t, i, width=70 if i else 200)
+        for i, t in enumerate(["Race", "Start", "Leader splits (leg · transition)", "Leg time", "Winner", "Last finisher", "Medals"]):
+            text_column(st, t, i, width=200 if i == 0 else 420 if i == 2 else 70)
         box.pack_start(scrolled(st, 110), False, False, 0)
         self.nb.append_page(page(box), Gtk.Label(label="Timeline"))
 
@@ -2083,10 +2141,9 @@ class MainWindow(Gtk.ApplicationWindow):
             self.race_store.clear()
             for r in E.races_sorted(self.ev):
                 g = lambda v: f"{float(v):g}"
-                self.race_store.append([r["id"], r["name"], ref.FORMATS[r["format"]]["label"],
+                self.race_store.append([r["id"], r["name"], format_label(r["format"]),
                                         ref.CATEGORIES[r["category"]]["label"], r["start"], g(r["legs"]),
-                                        g(r["swim_m"]), g(r["bike_km"]), g(r["run_km"]),
-                                        g(r["laps"]["swim"]), g(r["laps"]["bike"]), g(r["laps"]["run"]),
+                                        course_summary(r), "", "", "", "", "",
                                         g(r["wheel_stations"]), g(r["aid_stations"]), g(r["start_line"]),
                                         bool(r["draft_legal"]), E.race_date(self.ev, r).isoformat()])
             for row in self.race_store:
@@ -2240,8 +2297,7 @@ class MainWindow(Gtk.ApplicationWindow):
             tl = self.result["timelines"][r["id"]]
             sg = tl["_segments"]
             F = self.result["fmt"]
-            self.s_store.append([r["name"], F(tl["start"]), E.fmt_dur(sg["swim"]), E.fmt_dur(sg["t1"]), E.fmt_dur(sg["bike"]),
-                                 E.fmt_dur(sg["t2"]), E.fmt_dur(sg["run"]), E.fmt_dur(sg["leg"]),
+            self.s_store.append([r["name"], F(tl["start"]), X.splits(r, tl), E.fmt_dur(sg["leg"]),
                                  F(tl["winner"]), F(tl["last_finisher"]), F(tl["medal"])])
 
     def _fill_conflicts(self):

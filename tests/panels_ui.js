@@ -15,7 +15,7 @@ const URL = process.env.APP_URL || 'http://localhost:8765/index.html';
 
   // open Course, type into three fields one after another, Tab between them like a person would
   await card().locator('summary', { hasText: 'Course, laps and stations' }).click();
-  for (const [key, val] of [['swim', '1600'], ['bike', '42'], ['ls', '3']]) {
+  for (const [key, val] of [['km0', '1600'], ['km1', '42'], ['lap0', '3']]) {
     const f = p.locator(`[data-k="r-${rid}-${key}"]`);
     await f.click(); await f.press('Control+A'); await p.keyboard.type(val); await p.keyboard.press('Tab');
     await p.waitForTimeout(100);

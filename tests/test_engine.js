@@ -25,7 +25,10 @@ for (const g of golden) {
   const sk = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
   same(g.name, 'assignments', sk(ev.assignments), sk(x.assignments));
   same(g.name, 'timelines', Object.fromEntries(Object.entries(res.timelines).map(([k, tl]) =>
-    [k, Object.fromEntries(Object.entries(tl).filter(([m]) => m !== '_segments').map(([m, v]) => [m, rnd(v)]))])), x.timelines);
+    [k, Object.fromEntries(Object.entries(tl).filter(([m]) => m[0] !== '_').map(([m, v]) => [m, rnd(v)]))])), x.timelines);
+  same(g.name, 'legs', Object.fromEntries(Object.entries(res.timelines).map(([k, tl]) =>
+    [k, tl._legs.map(l => [l.d, rnd(l.min), l.t === null ? null : rnd(l.t)])])), x.legs);
+  same(g.name, 'milestones', Object.fromEntries(ev.races.map(r => [r.id, E.milestones(r).map(m => m[0])])), x.milestones);
   same(g.name, 'sessions', res.sessions.map(s => [s.id, s.date, rnd(s.start), rnd(s.end), s.enabled, s.people, s.name, rnd(s.s)]), x.sessions);
   same(g.name, 'rows', res.rows.map(r => [r.key, r.official, r.status, r.role, rnd(r.start), rnd(r.end), r.date, r.race]), x.rows);
   same(g.name, 'conflicts', res.conflicts.map(c => [c.official, c.a, c.b, c.level, c.gap, c.a_time, c.b_time]), x.conflicts);
@@ -40,6 +43,27 @@ for (const g of golden) {
   same(g.name, 'run_sheet', E.runSheet(ev, res).map(r => [r.race, r.item, rnd(r.time)]), x.run_sheet);
   console.log((fails ? '..' : 'ok') + `  ${g.name}`);
 }
+// multisports: plans saved before 1.1.0 open with the same timeline; a format change resets the legs
+(function () {
+  var old = E.newEvent('Old', '2027-06-12', [E.newRace('standard', 'elite_women', '10:00')]);
+  var want = E.raceTimeline(old.races[0]), r = old.races[0];
+  delete r.segments; delete r.sport;
+  r.swim_m = 1500; r.bike_km = 40; r.run_km = 10; r.laps = { swim: 2, bike: 8, run: 4 };
+  ['mtb_speed', 'snowbike_speed', 'trail_pace', 'snow_pace', 'ski_speed', 'skate_speed'].forEach(k => delete r.paces[k]);
+  E.normalise(old);
+  assert.strictEqual(r.sport, 'triathlon');
+  var got = E.raceTimeline(r);
+  ['swim_last_out', 't1_last', 't2_last', 'run_lap_last', 'winner', 'last_finisher'].forEach(k => assert.ok(Math.abs(got[k] - want[k]) < 1e-6, k));
+  E.applyFormat(r, 'aq_sprint_cold');
+  assert.strictEqual(JSON.stringify([r.sport, r.segments.map(x => x.d), 'swim_m' in r]), JSON.stringify(['aquathlon', ['swim', 'run'], false]));
+  E.applyFormat(r, 'sprint');
+  assert.deepStrictEqual([r.swim_m, r.laps.bike], [750, 4]);
+  assert.strictEqual(E.legNames(E.newRace('du_sprint', 'elite_men')).join('|'), 'Run 1|Bike|Run 2');
+  ref.FORMAT_ORDER.forEach(function (f) {
+    var ev = E.newEvent('All', '2027-06-12', [E.newRace(f, 'age_group')]), res = E.evaluate(ev), tl = res.timelines[ev.races[0].id];
+    assert.ok(tl.start < tl.winner && tl.winner <= tl.last_finisher, f);
+  });
+})();
 // a few unit checks
 assert.strictEqual(E.fmtHHMM(600.5), '10:01');
 assert.strictEqual(E.fmtHHMM(-15), '-00:15');

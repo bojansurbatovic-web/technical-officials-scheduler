@@ -27,6 +27,23 @@ RACE_TEXT = [
 ]
 
 
+def race_text(r, key, text):
+    """The lounge and transition notes name only the equipment of the race's legs."""
+    if key == "lounge_open" and not E.race_applies(r, "swim"):
+        return "Check in with your race number."
+    if key == "lounge_open" and E.sport_of(r) == "aquathlon":
+        return "Check in with your race number, cap and goggles."
+    if key == "tz_open" and not E.race_applies(r, "bike"):
+        if E.race_applies(r, "ski"):
+            return "Equipment check at the entrance: skis, poles and race numbers."
+        return "Equipment check at the entrance: race numbers and your shoes for the run."
+    if key == "tz_open" and E.race_applies(r, "ski"):
+        return "Equipment check at the entrance: helmet, mountain bike (tyres), skis, poles and race numbers."
+    if key == "tz_open" and not E.race_applies(r, "road_bike"):
+        return "Equipment check at the entrance: helmet, mountain bike and race numbers."
+    return text
+
+
 def info(ev):
     a = ev["event"].get("athletes") or {}
     return {"briefing_location": a.get("briefing_location", ""), "office": a.get("office", ""), "notes": a.get("notes", "")}
@@ -55,13 +72,12 @@ def items(ev, res, race_id=""):
         tl = res["timelines"][r["id"]]
         for key, title, text, approx in RACE_TEXT:
             out.append({"s": tl[key], "e": None, "date": E.date_at(ev, tl[key]), "title": title + ("" if race_id else f" – {r['name']}"),
-                        "text": text, "race": r["name"], "race_id": r["id"], "kind": key, "approx": approx})
+                        "text": race_text(r, key, text), "race": r["name"], "race_id": r["id"], "kind": key, "approx": approx})
     return sorted(out, key=lambda x: x["s"])
 
 
 def course(ev, r):
     legs = max(1, int(r.get("legs", 1) or 1))
-    laps = r.get("laps", {})
 
     def lap(n):
         n = int(n or 1)
@@ -70,11 +86,18 @@ def course(ev, r):
     def num(x):
         x = float(x)
         return str(int(x)) if x == int(x) else f"{x:g}"
-    rows = [("Swim", f"{num(r['swim_m'])} m · {lap(laps.get('swim', 1))}"),
-            ("Bike", f"{num(r['bike_km'])} km · {lap(laps.get('bike', 1))} · {'draft-legal' if r.get('draft_legal') else 'non-drafting'}"),
-            ("Run", f"{num(r['run_km'])} km · {lap(laps.get('run', 1))}")]
+    rows = []
+    for name, seg in zip(E.leg_names(r), E.segments(r)):
+        dist = f"{num(round(float(seg['km']) * 1000, 3))} m" if seg["d"] == "swim" else f"{num(seg['km'])} km"
+        extra = (" · draft-legal" if r.get("draft_legal") else " · non-drafting") if seg["d"] == "bike" else ""
+        rows.append((name, f"{dist} · {lap(seg.get('laps', 1))}{extra}"))
+    if E.sport_of(r) != "triathlon":
+        rows.insert(0, ("Sport", ref.SPORTS[E.sport_of(r)]["label"]))
     if legs > 1:
-        rows.insert(0, ("Format", f"{legs} legs per team (each athlete swims, bikes and runs)"))
+        doing = ", ".join(E.leg_names(r)).lower()
+        rows.insert(1 if E.sport_of(r) != "triathlon" else 0,
+                    ("Format", f"{legs} legs per team (each athlete swims, bikes and runs)" if E.sport_of(r) == "triathlon"
+                     else f"{legs} legs per team (each leg: {doing})"))
     if r.get("draft_legal") and int(r.get("wheel_stations", 0) or 0) > 0:
         rows.append(("Wheel stations", str(r["wheel_stations"])))
     if int(r.get("aid_stations", 0) or 0) > 0:
@@ -94,21 +117,28 @@ def course(ev, r):
 
 def rules(ev, race_id=""):
     rs = _races(ev, race_id)
-    out = ["Attend the athletes’ briefing and bring your accreditation or photo ID.",
-           "Your helmet must be on and fastened from before you take the bike off the rack until it is back on the rack.",
-           "Mount only after at least one whole foot is on the ground beyond the mount line, not touching the line; dismount with at least one whole foot on the ground before the dismount line (CR 7.1).",
-           "In transition, push or carry your bike. Sitting on it, standing on a pedal or riding in transition means disqualification (CR 7.1 h).",
-           "Wear your race suit for the whole race and your race numbers unaltered, as instructed (CR 2.9).",
-           "Wetsuit use is decided 1 hour before the start and announced by the Technical Delegate (CR 4.4 f)."]
+    bike = [r for r in rs if E.race_applies(r, "bike")]
+    out = ["Attend the athletes’ briefing and bring your accreditation or photo ID."]
+    if bike:
+        out += ["Your helmet must be on and fastened from before you take the bike off the rack until it is back on the rack.",
+                "Mount only after at least one whole foot is on the ground beyond the mount line, not touching the line; dismount with at least one whole foot on the ground before the dismount line (CR 7.1).",
+                "In transition, push or carry your bike. Sitting on it, standing on a pedal or riding in transition means disqualification (CR 7.1 h)."]
+    out.append("Wear your race suit for the whole race and your race numbers unaltered, as instructed (CR 2.9).")
+    if any(E.race_applies(r, "swim") for r in rs):
+        out.append("Wetsuit use is decided 1 hour before the start and announced by the Technical Delegate (CR 4.4 f).")
+    if any(E.race_applies(r, "ski") for r in rs):
+        out.append("Skis are checked at the finish: finish with the skis you started with or changed to as allowed; keep them on until at least 10 m past the finish line (TOC §26).")
+    rs_all, rs = rs, bike
     if any(r.get("draft_legal") for r in rs):
         out.append("Draft-legal bike: drafting is allowed only with athletes of your own race. "
                    "Lapped athletes may be removed, as announced at the briefing.")
     if any(not r.get("draft_legal") for r in rs):
         out.append("Non-drafting bike: keep out of the draft zone of the athlete in front; overtake within the allowed time.")
         out.append("Non-drafting bike set-up: at most 2 L of drinks on the handlebars and at most two 1 L bottles behind the saddle; nothing may extend past the front wheel; no bottles or objects other than nutrition in your race suit (CR 5.2 g).")
-    if any(r.get("category") == "age_group" for r in rs):
+    rs = rs_all
+    if any(r.get("category") == "age_group" and E.race_applies(r, "swim") for r in rs):
         out.append("Age-Group: a personal lightweight safety buoy may be used in the swim (CR 4.11 g).")
-    if any(r.get("draft_legal") and int(r.get("wheel_stations", 0) or 0) > 0 for r in rs):
+    if any(r.get("draft_legal") and int(r.get("wheel_stations", 0) or 0) > 0 and E.race_applies(r, "road_bike") for r in rs):
         out.append("Spare wheels go to the wheel stations before the race, as explained at the briefing.")
     out.append("Time penalties are served in the penalty box shown at the briefing.")
     out.append("Protests go to the Head Referee within the protest time after the finish (CR 12.4).")

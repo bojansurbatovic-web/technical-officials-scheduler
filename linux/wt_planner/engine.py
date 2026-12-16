@@ -194,13 +194,69 @@ def _floor5(x):
     return math.floor(x / 5.0 + 1e-9) * 5.0
 
 
+# ---------------------------------------------------------------- legs (swim, bike, run, ski …)
+def sport_of(race):
+    return race.get("sport") or ref.FORMATS.get(race.get("format"), {}).get("sport", "triathlon")
+
+
+def segments_from_legacy(race):
+    """Legs of a triathlon saved before 1.1.0 (swim_m / bike_km / run_km / laps)."""
+    laps = race.get("laps") or {}
+    return [{"d": "swim", "km": float(race.get("swim_m", 1500)) / 1000.0, "laps": int(laps.get("swim", 1) or 1)},
+            {"d": "bike", "km": float(race.get("bike_km", 40)), "laps": int(laps.get("bike", 1) or 1)},
+            {"d": "run", "km": float(race.get("run_km", 10)), "laps": int(laps.get("run", 1) or 1)}]
+
+
+def segments(race):
+    sg = race.get("segments")
+    return sg if sg else segments_from_legacy(race)
+
+
+def sync_legacy(race):
+    """Keep the old swim/bike/run fields of a triathlon in step with its legs (files stay readable by
+    versions before 1.1.0)."""
+    sg = segments(race)
+    if sport_of(race) == "triathlon" and [x["d"] for x in sg] == ["swim", "bike", "run"]:
+        race["swim_m"] = round(float(sg[0]["km"]) * 1000.0, 3)
+        race["bike_km"], race["run_km"] = float(sg[1]["km"]), float(sg[2]["km"])
+        race["laps"] = {"swim": int(sg[0]["laps"]), "bike": int(sg[1]["laps"]), "run": int(sg[2]["laps"])}
+    return race
+
+
+def group_of(seg):
+    return ref.DISCIPLINES.get(seg["d"], {}).get("group", "run")
+
+
+def seg_minutes(seg, p):
+    d = ref.DISCIPLINES.get(seg["d"], ref.DISCIPLINES["run"])
+    km = float(seg["km"])
+    v = float(p.get(d["pace"], ref.CATEGORIES["age_group"][d["pace"]]))
+    if d["kind"] == "per100m":
+        return km * 1000.0 / 100.0 * v
+    if d["kind"] == "speed":
+        return km / max(1e-6, v) * 60.0
+    return km * v
+
+
+def leg_plan(race):
+    """Leader minutes per leg, transitions between legs (T1 first, T2 for the others) and the field spread
+    at the end of each leg (% of the leader's time)."""
+    p = race["paces"]
+    sg = segments(race)
+    durs = [seg_minutes(x, p) for x in sg]
+    trs = [float(p["t1"]) if i == 0 else float(p["t2"]) for i in range(len(sg) - 1)]
+    n = len(sg)
+    gaps = [float(p["gap_swim"]) / 100.0 if i == 0 else float(p["gap_finish"]) / 100.0 if i == n - 1
+            else float(p["gap_t2"]) / 100.0 for i in range(n)]
+    return sg, durs, trs, gaps
+
+
 def race_duration(race):
     """Minutes from the start to the (estimated) last finisher."""
     p = race["paces"]
     legs = max(1, int(race.get("legs", 1)))
-    L = (float(race["swim_m"]) / 100.0 * float(p["swim_pace"]) + float(p["t1"])
-         + float(race["bike_km"]) / max(1e-6, float(p["bike_speed"])) * 60.0 + float(p["t2"])
-         + float(race["run_km"]) * float(p["run_pace"]))
+    _sg, durs, trs, _g = leg_plan(race)
+    L = sum(durs) + sum(trs)
     return legs * L * (1 + float(p["gap_finish"]) / 100.0)
 
 
@@ -303,26 +359,31 @@ def duty_defaults():
     return {k: v for k, v, _l, _s in ref.DUTY_DEFAULTS}
 
 
+def race_name(fmt, category):
+    f, cat = ref.FORMATS[fmt], ref.CATEGORIES[category]
+    who = "Para" if category == "para" and f["sport"] != "triathlon" else cat["label"]
+    return f"{who} – {f['label'].split(' (')[0]}"
+
+
 def new_race(fmt="standard", category="elite_women", start="10:00", name=None, date=""):
     f = ref.FORMATS[fmt]
     cat = ref.CATEGORIES[category]
-    laps = f["laps_elite"] if cat["draft_legal"] else f["laps_ag"]
-    return {
+    li = 2 if cat["draft_legal"] else 3
+    race = {
         "id": new_id("r"),
-        "name": name or f"{cat['label']} – {f['label'].split(' (')[0]}",
+        "name": name or race_name(fmt, category),
         "category": category,
+        "sport": f["sport"],
         "format": fmt,
         "date": date,    # "" = first event day (event date)
         "start": start,
         "legs": f["legs"],
-        "swim_m": f["swim_m"], "bike_km": f["bike_km"], "run_km": f["run_km"],
-        "laps": {"swim": laps[0], "bike": laps[1], "run": laps[2]},
+        "segments": [{"d": x[0], "km": float(x[1]), "laps": int(x[li])} for x in f["segments"]],
         "wheel_stations": f["wheel_stations"] if cat["draft_legal"] else 0,
         "aid_stations": f["aid_stations"],
         "start_line": f["start_line"],
         "draft_legal": cat["draft_legal"],
-        "paces": {k: cat[k] for k in ("swim_pace", "bike_speed", "run_pace", "t1", "t2",
-                                       "gap_swim", "gap_t2", "gap_finish")},
+        "paces": {k: cat[k] for k in ref.PACE_KEYS},
         "schedule": dict(ref.SCHEDULE_DEFAULTS),
         "shifts": {},  # activity key -> [start shift, end shift] minutes
         "sunrise": "", "sunset": "",   # "HH:MM" on the race day ("" = not known)
@@ -332,6 +393,7 @@ def new_race(fmt="standard", category="elite_women", start="10:00", name=None, d
         "tides": [],                   # [{"kind": "high"|"low", "time": "HH:MM", "height": "1.3 m"}]
         "tide_notes": "",
     }
+    return sync_legacy(race)
 
 
 def apply_format(race, fmt=None, category=None):
@@ -339,10 +401,12 @@ def apply_format(race, fmt=None, category=None):
     fmt = fmt or race["format"]
     category = category or race["category"]
     fresh = new_race(fmt, category, race.get("start", "10:00"))
-    for k in ("format", "category", "legs", "swim_m", "bike_km", "run_km", "laps",
+    for k in ("format", "category", "sport", "legs", "segments",
               "wheel_stations", "aid_stations", "start_line", "draft_legal", "paces"):
         race[k] = copy.deepcopy(fresh[k])
-    return race
+    for k in ("swim_m", "bike_km", "run_km", "laps"):
+        race.pop(k, None)
+    return sync_legacy(race)
 
 
 def new_event(name="New event", date="", races=None, n_officials=0):
@@ -404,18 +468,34 @@ def normalise(ev):
             st["water_temp_start"], st["water_temp_end"] = 70, 60
         ev["rules"] = ref.RULES_EDITION
     for r in ev["races"]:
-        tmpl = new_race(r.get("format", "standard"), r.get("category", "elite_women"))
+        if r.get("format") not in ref.FORMATS:
+            r["format"] = "standard"
+        if r.get("category") not in ref.CATEGORIES:
+            r["category"] = "elite_women"
+        tmpl = new_race(r["format"], r["category"])
+        if not r.get("segments"):           # plans before 1.1.0: a triathlon with swim_m / bike_km / run_km
+            if ref.FORMATS[r["format"]]["sport"] == "triathlon":
+                for k in ("swim_m", "bike_km", "run_km"):
+                    r.setdefault(k, tmpl[k])
+                r.setdefault("laps", copy.deepcopy(tmpl["laps"]))
+                for k, v in tmpl["laps"].items():
+                    r["laps"].setdefault(k, v)
+                r["segments"] = segments_from_legacy(r)
+            else:
+                r["segments"] = copy.deepcopy(tmpl["segments"])
+        for seg in r["segments"]:
+            seg.setdefault("laps", 1)
+        r.setdefault("sport", ref.FORMATS[r["format"]]["sport"])
         for k, v in tmpl.items():
             if k == "id":
                 r.setdefault("id", new_id("r"))
-            else:
+            elif k not in ("swim_m", "bike_km", "run_km", "laps"):
                 r.setdefault(k, copy.deepcopy(v))
         for k, v in tmpl["paces"].items():
             r["paces"].setdefault(k, v)
         for k, v in tmpl["schedule"].items():
             r["schedule"].setdefault(k, v)
-        for k, v in tmpl["laps"].items():
-            r["laps"].setdefault(k, v)
+        sync_legacy(r)
         if not isinstance(r.get("tides"), list):
             r["tides"] = []
     for o in ev["officials"]:
@@ -432,9 +512,22 @@ def normalise(ev):
 
 # ---------------------------------------------------------------- positions
 def race_applies(race, cond):
-    laps = race.get("laps", {})
+    sg = segments(race)
+    groups = [group_of(x) for x in sg]
     if cond == "all":
         return True
+    if cond in ("swim", "bike", "run", "ski"):
+        return cond in groups
+    if cond == "road_bike":
+        return any(x["d"] == "bike" for x in sg)
+    if cond == "run_last":
+        return groups[-1] == "run"
+    if cond == "t2":
+        return len(sg) >= 3
+    if cond == "draft_road":
+        return bool(race.get("draft_legal")) and any(x["d"] == "bike" for x in sg)
+    if cond == "non_drafting_bike":
+        return not race.get("draft_legal") and "bike" in groups
     if cond == "draft_legal":
         return bool(race.get("draft_legal"))
     if cond == "non_drafting":
@@ -442,11 +535,11 @@ def race_applies(race, cond):
     if cond == "relay":
         return int(race.get("legs", 1)) > 1
     if cond == "laps":
-        return int(laps.get("bike", 1)) > 1 or int(laps.get("run", 1)) > 1
+        return any(g in ("bike", "run") and int(x.get("laps", 1)) > 1 for g, x in zip(groups, sg))
     if cond == "run_laps":
-        return int(laps.get("run", 1)) > 1
+        return any(g == "run" and int(x.get("laps", 1)) > 1 for g, x in zip(groups, sg))
     if cond == "bike_laps":
-        return int(laps.get("bike", 1)) > 1
+        return any(g == "bike" and int(x.get("laps", 1)) > 1 for g, x in zip(groups, sg))
     if cond == "wheel":
         return bool(race.get("draft_legal")) and int(race.get("wheel_stations", 0)) > 0
     if cond == "aid":
@@ -470,8 +563,9 @@ def proposed_count(ev, pos):
     if c == "bike_pb":
         out = 0
         for r in races:
-            per = 30.0 if r.get("format") in ("middle", "long") else 10.0
-            out = max(out, int(math.ceil(float(r.get("bike_km", 40)) / per)))
+            per = 30.0 if ref.FORMATS.get(r.get("format"), {}).get("long") else 10.0
+            km = sum(float(x["km"]) for x in segments(r) if group_of(x) == "bike")
+            out = max(out, int(math.ceil(km / per)))
         return out
     return 1
 
@@ -498,25 +592,42 @@ def position_count(ev, key):
 def protest_minutes(race):
     """CR 12.4: announce within 5 min + form within 15 min (Elite standard and shorter);
     15 + 30 min for middle/long distance and Age-Group."""
-    if race.get("format") in ("middle", "long") or race.get("category") == "age_group":
+    if ref.FORMATS.get(race.get("format"), {}).get("long") or race.get("category") == "age_group":
         return 45.0
     return 20.0
 
 
 def race_timeline(race, offset=0.0):
-    """Milestones in minutes from midnight of the first event day (offset = race day)."""
+    """Milestones in minutes from midnight of the first event day (offset = race day).
+    Legs follow the race's sport; the triathlon anchors (swim_*, t1_*, bike_*, t2_*, run_*) are placed on the
+    matching legs: T1 = into the first bike leg, T2 = out of the bike leg, run_* = the run legs."""
     S = race_start(race) + float(offset)
     p = race["paces"]
     sch = race["schedule"]
     legs = max(1, int(race.get("legs", 1)))
-    laps = race["laps"]
-    sw = float(race["swim_m"]) / 100.0 * float(p["swim_pace"])
-    bk = float(race["bike_km"]) / max(1e-6, float(p["bike_speed"])) * 60.0
-    rn = float(race["run_km"]) * float(p["run_pace"])
-    t1, t2 = float(p["t1"]), float(p["t2"])
-    L = sw + t1 + bk + t2 + rn
-    gs, gb, gf = float(p["gap_swim"]) / 100.0, float(p["gap_t2"]) / 100.0, float(p["gap_finish"]) / 100.0
-    last_leg_start = S + (legs - 1) * L * (1 + gf)
+    sg, durs, trs, gaps = leg_plan(race)
+    n = len(sg)
+    groups = [group_of(x) for x in sg]
+    rel_start, rel_end, t = [], [], 0.0
+    for i in range(n):
+        rel_start.append(t)
+        t += durs[i]
+        rel_end.append(t)
+        if i < n - 1:
+            t += trs[i]
+    L = t
+    gf = float(p["gap_finish"]) / 100.0
+    lls = S + (legs - 1) * L * (1 + gf)              # last team's last leg starts (relays)
+    winner, last_fin = S + legs * L, S + legs * L * (1 + gf)
+
+    def last_end(i):                                 # last athlete finishes leg i
+        return last_fin if i == n - 1 else lls + rel_end[i] * (1 + gaps[i])
+
+    def last_start(i):                               # last athlete starts leg i (leaves the transition)
+        return lls if i == 0 else lls + (rel_end[i - 1] + trs[i - 1]) * (1 + gaps[i - 1])
+
+    def idx(g):
+        return [i for i in range(n) if groups[i] == g]
     tl = {
         "start": S,
         "lounge_open": S - float(sch["lounge_open"]),
@@ -524,25 +635,90 @@ def race_timeline(race, offset=0.0):
         "tz_open": S - float(sch["tz_open"]),
         "tz_close": S - float(sch["tz_close"]),
         "intro": S - float(sch["intro"]),
-        "swim_first_out": S + sw,
-        "swim_last_out": last_leg_start + sw * (1 + gs),
-        "t1_first": S + sw,
-        "t1_last": last_leg_start + (sw + t1) * (1 + gs),
-        "bike_lap1": S + sw + t1 + bk / max(1, int(laps.get("bike", 1))),
-        "t2_first": S + sw + t1 + bk,
-        "t2_last": last_leg_start + (sw + t1 + bk) * (1 + gb),
-        "run_first": S + sw + t1 + bk + t2,
-        "winner": S + legs * L,
-        "last_finisher": S + legs * L * (1 + gf),
+        "winner": winner,
+        "last_finisher": last_fin,
     }
-    rl = max(1, int(laps.get("run", 1)))
-    tl["run_lap1_leader"] = tl["run_first"] + rn / rl
-    last_run_start = tl["t2_last"] + t2 * (1 + gb)
-    tl["run_lap_last"] = last_run_start + (tl["last_finisher"] - last_run_start) / rl
+    sw = idx("swim")
+    si = sw[0] if sw else 0
+    tl["swim_first_out"] = S + rel_end[si]
+    tl["swim_last_out"] = last_end(si)
+    bk = idx("bike")
+    if bk:
+        b0, bl = bk[0], bk[-1]
+        tl["t1_first"] = S + rel_end[b0 - 1] if b0 > 0 else S
+        tl["t1_last"] = last_start(bl) if bl > 0 else lls
+        tl["bike_lap1"] = S + rel_start[b0] + durs[b0] / max(1, int(sg[b0].get("laps", 1)))
+        tl["t2_first"] = S + rel_end[b0]
+        tl["t2_last"] = last_end(bl)
+        tl["bike_last"] = last_end(bl)
+    else:
+        tl["t1_first"] = S + rel_end[0]
+        tl["t1_last"] = last_start(1) if n > 1 else lls
+        tl["bike_lap1"] = tl["t1_first"]
+        tl["t2_first"] = S + rel_end[max(0, n - 2)]
+        tl["t2_last"] = last_end(max(0, n - 2))
+        tl["bike_last"] = tl["t2_last"]
+    rn = idx("run")
+    if rn:
+        r0, rl_i = rn[0], rn[-1]
+        tl["run_first"] = S + rel_start[r0]
+        rl = max(1, int(sg[rl_i].get("laps", 1)))
+        tl["run_lap1_leader"] = S + rel_start[rl_i] + durs[rl_i] / rl
+        a, b = last_start(rl_i), last_end(rl_i)
+        tl["run_lap_last"] = a + (b - a) / rl
+    else:
+        tl["run_first"] = tl["run_lap1_leader"] = winner
+        tl["run_lap_last"] = last_fin
+    sk = idx("ski")
+    tl["ski_first"] = S + rel_start[sk[0]] if sk else winner
+    tl["ski_last"] = last_end(sk[-1]) if sk else last_fin
     tl["medal"] = tl["winner"] + float(sch["medal_after_winner"])
     tl["protest_close"] = tl["last_finisher"] + protest_minutes(race)
-    tl["_segments"] = {"swim": sw, "t1": t1, "bike": bk, "t2": t2, "run": rn, "leg": L, "legs": legs}
+    tl["_legs"] = [{"d": sg[i]["d"], "label": ref.DISCIPLINES.get(sg[i]["d"], {}).get("label", sg[i]["d"]),
+                    "min": durs[i], "t": trs[i] if i < n - 1 else None} for i in range(n)]
+    tl["_segments"] = {"leg": L, "legs": legs}
     return tl
+
+
+def leg_names(race):
+    """Display names of the legs: "Run 1", "Bike", "Run 2" … (a number when a discipline comes back)."""
+    sg = segments(race)
+    labels = [ref.DISCIPLINES.get(x["d"], {}).get("label", x["d"]) for x in sg]
+    out = []
+    for i, lb in enumerate(labels):
+        same = [j for j, x in enumerate(labels) if x == lb]
+        out.append(f"{lb} {same.index(i) + 1}" if len(same) > 1 else lb)
+    return out
+
+
+def milestones(race):
+    """Run-sheet milestones of one race, named after its legs."""
+    sg = segments(race)
+    groups = [group_of(x) for x in sg]
+    names = leg_names(race)
+    out = [("lounge_open", "Athlete lounge opens"), ("tz_open", "Transition opens"),
+           ("lounge_close", "Athlete lounge closes"), ("tz_close", "Transition closes"),
+           ("intro", "Athlete introduction"), ("start", "START")]
+    if [x["d"] for x in sg] == ["swim", "bike", "run"]:
+        out += MILESTONES[6:14]
+    else:
+        if groups[0] == "swim":
+            out += [("swim_first_out", "Swim leader out"), ("swim_last_out", "Last athlete out of the water")]
+        else:
+            out.append(("t1_first", f"{names[0]} leader into T1"))
+            if "swim" in groups:
+                out += [("swim_first_out", "Swim leader out"), ("swim_last_out", "Last athlete out of the water")]
+        if "bike" in groups:
+            bi = groups.index("bike")
+            out += [("bike_lap1", f"{names[bi]} leader completes lap 1"), ("t2_first", f"{names[bi]} leader into T2"),
+                    ("t2_last", "Last athlete into T2")]
+        if "ski" in groups:
+            out.append(("ski_first", f"{names[groups.index('ski')]} leader starts"))
+        if groups[-1] == "run" and int(sg[-1].get("laps", 1)) > 1:
+            out.append(("run_lap1_leader", f"{names[-1]} leader completes lap 1"))
+        out += [("winner", "Winner"), ("last_finisher", "Last finisher")]
+    out.append(("medal", "Medal ceremony"))
+    return out
 
 
 MILESTONES = [
@@ -581,6 +757,24 @@ def _ceil15(m):
     return float(math.ceil(m / 15.0) * 15)
 
 
+def sport_group(race, g):
+    """Briefing / familiarisation group per sport: triathlon keeps the plain names ("elite"), other sports
+    get a suffix ("elite-duathlon") so each sport has its own briefing."""
+    sp = race.get("sport") or sport_of(race)
+    return g if sp == "triathlon" else f"{g}-{sp}"
+
+
+def group_label(g):
+    base, _sep, sp = g.partition("-")
+    lb = ref.BRIEFING_LABELS.get(base, base)
+    if not sp:
+        return lb
+    sl = ref.SPORTS.get(sp, {}).get("label", sp)
+    if base == "para":
+        return "Para " + sl[0].lower() + sl[1:]
+    return f"{sl} {lb}" if base != "relay" else f"{sl} relay"
+
+
 def build_sessions(ev):
     """Obligations outside the race itself, generated from the races (CR 2.7 b, 12.9; EOM 2.13, 3.2.8,
     Table 14). Each: id, key, name, date (date), start/end (minutes of that day), attendees, ref, enabled,
@@ -615,7 +809,8 @@ def build_sessions(ev):
     # drivers 08:30, medical 09:30, swim fam 10:00, start rehearsal + bike fam 11:15, finish rehearsal 12:45,
     # timing 13:15, TV 13:45, TOs' meeting 14:00-15:00, (coaches 15:00 if scheduled), briefing check-in 15:30,
     # Elite briefing 16:00 (CR 2.7 b(vii)), Jury 17:00 (CR 12.9).
-    add("drivers_briefing", "drivers_briefing", prep, 8 * 60 + 30, 9 * 60 + 15, races)
+    if any(race_applies(r, "road_bike") or race_applies(r, "swim") for r in races):
+        add("drivers_briefing", "drivers_briefing", prep, 8 * 60 + 30, 9 * 60 + 15, races)
     add("medical_meeting", "medical_meeting", prep, 9 * 60 + 30, 10 * 60, races)
     add("start_rehearsal", "start_rehearsal", prep, 11 * 60 + 15, 12 * 60, races)
     add("finish_rehearsal", "finish_rehearsal", prep, 12 * 60 + 45, 13 * 60 + 15, races)
@@ -626,7 +821,7 @@ def build_sessions(ev):
     # B) swim and bike familiarisation per group (Elite/U23/Junior, Para, Age-Group)
     fam = {}
     for r in races:
-        fam.setdefault(ref.BRIEFING_GROUPS.get(r["category"], ("elite", "elite"))[1], []).append(r)
+        fam.setdefault(sport_group(r, ref.BRIEFING_GROUPS.get(r["category"], ("elite", "elite"))[1]), []).append(r)
     fam_days = {}                            # groups whose familiarisation falls on the same day share it
     for g, rs in fam.items():
         fam_days.setdefault(rd[rs[0]["id"]] - one_day, []).append(g)
@@ -636,20 +831,24 @@ def build_sessions(ev):
         bu = busy_until(d)
         if bu is not None:                   # that day has racing: after the TO de-briefing
             sg = max(sg, _ceil15(bu + 90))
-        sfx = "" if len(fam) == 1 else " – " + " + ".join(ref.BRIEFING_LABELS.get(g, g).split(" team")[0] for g in gs)
+        sfx = "" if len(fam) == 1 else " – " + " + ".join(group_label(g).split(" team")[0] for g in gs)
         gid = "+".join(gs)
-        add("swim_fam", f"swim_fam:{gid}", d, sg, sg + 60, rs, sfx)
-        add("bike_fam", f"bike_fam:{gid}", d, sg + 75, sg + 165, rs, sfx)
+        if any(race_applies(r, "swim") for r in rs):
+            add("swim_fam", f"swim_fam:{gid}", d, sg, sg + 60, [r for r in rs if race_applies(r, "swim")], sfx)
+        if any(race_applies(r, "bike") for r in rs):
+            add("bike_fam", f"bike_fam:{gid}", d, sg + 75, sg + 165, [r for r in rs if race_applies(r, "bike")], sfx)
 
     # C) athletes' briefings per category, the day before that category's first race
     groups = {}
     for r in races:
         g = "relay" if int(r.get("legs", 1)) > 1 else ref.BRIEFING_GROUPS.get(r["category"], ("elite", "elite"))[0]
-        groups.setdefault(g, []).append(r)
-    if "relay" in groups and "elite" in groups and \
-            rd[groups["relay"][0]["id"]] == rd[groups["elite"][0]["id"]]:
-        groups["elite"] += groups.pop("relay")   # CR 2.7 b(v): may be held together
-    order = ["elite", "u23", "junior", "relay", "para", "age_group"]
+        groups.setdefault(sport_group(r, g), []).append(r)
+    for sp in ref.SPORT_ORDER:
+        rk, ek = sport_group({"sport": sp}, "relay"), sport_group({"sport": sp}, "elite")
+        if rk in groups and ek in groups and rd[groups[rk][0]["id"]] == rd[groups[ek][0]["id"]]:
+            groups[ek] += groups.pop(rk)   # CR 2.7 b(v): may be held together
+    base_order = ["elite", "u23", "junior", "relay", "para", "age_group"]
+    order = [sport_group({"sport": sp}, b) for sp in ref.SPORT_ORDER for b in base_order]
     by_prep = {}
     bdays = briefing_days(ev)
     for g in order:
@@ -660,13 +859,13 @@ def build_sessions(ev):
         last_end = t
         for g in gs:
             rs = groups[g]
-            label = ref.BRIEFING_LABELS.get(g, g)
-            if g == "elite" and any(int(r.get("legs", 1)) > 1 for r in rs) and any(int(r.get("legs", 1)) == 1 for r in rs):
-                label = "Elite + Mixed relay"
+            label = group_label(g)
+            if g.split("-")[0] == "elite" and any(int(r.get("legs", 1)) > 1 for r in rs) and any(int(r.get("legs", 1)) == 1 for r in rs):
+                label = group_label(g).replace("Elite", "Elite + Mixed relay", 1)
             add("coaches_meeting", f"coaches_meeting:{g}", d, t - 60, t - 15, rs, f" – {label}")
             add("briefing_checkin", f"briefing_checkin:{g}", d, t - 30, t + 90, rs, f" – {label}")
             add("athletes_briefing", f"athletes_briefing:{g}", d, t, t + 60, rs, f" – {label}")
-            if g == "age_group":          # only at World / Continental Championships (CR 2.7 b(ii))
+            if g.split("-")[0] == "age_group":          # only at World / Continental Championships (CR 2.7 b(ii))
                 out[-1]["enabled"] = out[-2]["enabled"] = False
             last_end = t + 60
             t += 75
@@ -782,7 +981,7 @@ def start_window_warnings(ev):
                         f"allowed only with TD approval (EOM 2.10.2).")
     for se in build_sessions(ev):
         if se["key"] == "athletes_briefing" and se.get("edited") and se["enabled"] and not ev["event"].get("major_games") and \
-                se["id"].endswith(":elite") and abs(se["start"] - 16 * 60) > 0.1:
+                se["id"].split(":", 1)[-1].split("-")[0] == "elite" and abs(se["start"] - 16 * 60) > 0.1:
             warn.append(f"{se['name']} moved to {fmt_hhmm(se['start'])}: CR 2.7 b(vii) sets 16:00 the day before "
                         "(changes must be published 45 days in advance, CR 2.7 b(x)).")
     return warn
@@ -1284,7 +1483,7 @@ def run_sheet(ev, result=None):
     out = []
     for r in races_sorted(ev):
         tl = result["timelines"][r["id"]]
-        for key, label in MILESTONES:
+        for key, label in milestones(r):
             out.append({"time": tl[key], "race": r["name"], "item": label, "key": key, "race_id": r["id"]})
     for se in result.get("sessions", []):
         if se["enabled"]:

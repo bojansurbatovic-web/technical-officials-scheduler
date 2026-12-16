@@ -19,6 +19,16 @@ def level_label(v):
     return next((lab for val, lab in ref.TO_LEVELS if val == v), "")
 
 
+def splits(r, tl):
+    """Leader times per leg and transition: "Swim 17:45 · T1 0:45 · Bike 55:03 · T2 0:30 · Run 30:30"."""
+    out = []
+    for k, (name, lg) in enumerate(zip(E.leg_names(r), tl["_legs"])):
+        out.append(f"{name} {E.fmt_dur(lg['min'])}")
+        if lg["t"] is not None:
+            out.append(f"T{k + 1} {E.fmt_dur(lg['t'])}")
+    return " · ".join(out)
+
+
 def sun_cells(r):
     """Planned start (when moved), sunrise, sunset, daylight state and tide at the start of a race."""
     d = E.daylight(r)
@@ -125,16 +135,15 @@ def build_tables(ev, result=None):
         if m["key"] == "start":
             styles[(len(rows) - 1, 2)] = "bold"
     rows.append([])
-    rows.append(["Race", "Format", "Category", "Start", "Swim", "T1", "Bike", "T2", "Run", "Winner", "Last finisher",
+    rows.append(["Race", "Sport", "Format", "Category", "Start", "Leader splits (leg · transition)", "Winner", "Last finisher",
                  "Planned start", "Sunrise", "Sunset", "Daylight", "Tide at the start"])
-    styles.update({(len(rows) - 1, c): "header" for c in range(16)})
+    styles.update({(len(rows) - 1, c): "header" for c in range(13)})
     for r in E.races_sorted(ev):
         tl = res["timelines"][r["id"]]
-        sg = tl["_segments"]
-        rows.append([r["name"], ref.FORMATS[r["format"]]["label"], ref.CATEGORIES[r["category"]]["label"], fmt(tl["start"]),
-                     E.fmt_dur(sg["swim"]), E.fmt_dur(sg["t1"]), E.fmt_dur(sg["bike"]), E.fmt_dur(sg["t2"]),
-                     E.fmt_dur(sg["run"]), fmt(tl["winner"]), fmt(tl["last_finisher"])] + sun_cells(r))
-    sheets.append(("Race timeline", rows, [26, 34, 26, tw, 8, 7, 8, 7, 8, tw, 14, 12, 9, 9, 34, 60], styles))
+        rows.append([r["name"], ref.SPORTS[E.sport_of(r)]["label"], ref.FORMATS[r["format"]]["label"],
+                     ref.CATEGORIES[r["category"]]["label"], fmt(tl["start"]), splits(r, tl),
+                     fmt(tl["winner"]), fmt(tl["last_finisher"])] + sun_cells(r))
+    sheets.append(("Race timeline", rows, [26, 16, 34, 26, tw, 58, tw, 14, 12, 9, 9, 34, 60], styles))
 
     # --- Meetings & briefings (rule-based obligations)
     rows = [["Date", "From", "To", "Meeting / briefing", "Who must attend", "People", "Rule / reference", "In plan"]]
