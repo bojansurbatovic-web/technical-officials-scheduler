@@ -74,7 +74,7 @@
         "store": "ms-windows-store://pdp/?ProductId=9NGDB0JJ5TZM"
       },
       "ubuntu": {
-        "version": "1.5.1",
+        "version": "1.6.0",
         "url": "https://snapcraft.io/technical-officials-scheduler",
         "snap": "technical-officials-scheduler"
       },
