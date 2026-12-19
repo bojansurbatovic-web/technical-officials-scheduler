@@ -33,7 +33,8 @@ function render(u) {
   unsubs.push(onSnapshot(collection(db, "requests"), (q) => {
     const r = q.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.status === "pending" ? -1 : 1) - (b.status === "pending" ? -1 : 1) || (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
     $("#rq").innerHTML = r.map((x) => `<tr><td class="small">${ts(x.createdAt)}</td><td>${esc(x.tdName)}<br><span class="small">${esc(x.email)}${x.role ? " · " + esc(x.role) : ""}</span></td><td>${esc(x.eventName)}<br><span class="small">${esc(x.venue)}</span></td><td>${esc(x.date)}</td><td class="small">${esc((x.boxes || []).join(", "))}</td><td><span class="pill">${esc(x.status)}</span></td>
-      <td>${x.status === "pending" ? `<button class="ok" data-ap="${x.id}">Approve</button> <button class="danger" data-de="${x.id}">Decline</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="small">No requests</td></tr>`;
+      <td>${x.status === "pending" ? `<button class="ok" data-ap="${x.id}">Approve</button> <button class="danger" data-de="${x.id}">Decline</button>`
+        : x.status === "approved" ? `<span class="small">${x.mail === "sent" ? "✓ e-mailed" : x.mail === "failed" ? "⚠ e-mail failed" : "e-mail unknown"}</span><br>${x.link ? `<button class="secondary" data-copy="${esc(x.link)}" style="padding:4px 9px;font-size:12px">Copy link</button> ` : ""}<button class="secondary" data-rs="${x.id}" style="padding:4px 9px;font-size:12px">Send link again</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="small">No requests</td></tr>`;
   }, err));
   unsubs.push(onSnapshot(collection(db, "trustedTds"), (q) => {
     $("#tt").innerHTML = q.docs.map((d) => d.data()).map((t) => `<tr><td>${esc(t.email)}</td><td>${esc(t.name)}</td><td>${esc(t.until)}</td><td>${t.active ? "yes" : "no"}</td><td><button class="secondary" data-tt="${esc(t.email)}" data-on="${t.active ? 0 : 1}" data-until="${esc(t.until)}" data-name="${esc(t.name)}">${t.active ? "Disable" : "Enable"}</button></td></tr>`).join("") || `<tr><td colspan="5" class="small">None yet</td></tr>`;
@@ -50,6 +51,10 @@ function render(u) {
     try {
       if (d.ap) { b.disabled = true; const r = await call("adminDecide", { requestId: d.ap, approve: true });
         say(M, `Approved. ${r.mailed ? "Link e-mailed to the TD." : "E-mail NOT sent – send this link yourself:"} ${r.link} (valid until ${day(r.expiresAt)})`, r.mailed ? "good" : ""); }
+      if (d.copy) { await navigator.clipboard.writeText(d.copy).catch(() => {}); say(M, "Link copied: " + d.copy, "good"); }
+      if (d.rs) { b.disabled = true; say(M, "Sending…", "");
+        const r = await call("adminResendLink", { requestId: d.rs });
+        say(M, `${r.mailed ? "New link e-mailed to the TD." : "E-mail failed again – send this link yourself:"} ${r.link} (valid until ${day(r.expiresAt)})`, r.mailed ? "good" : "err"); b.disabled = false; }
       if (d.de) { const reason = prompt("Reason (optional, sent to the TD)") || ""; b.disabled = true; await call("adminDecide", { requestId: d.de, approve: false, reason }); say(M, "Declined.", "good"); }
       if (d.tt) await call("adminSetTrustedTd", { email: d.tt, name: d.name, until: d.until, active: d.on === "1" });
       if (d.fc) await call("adminSetFederation", { code: d.fc, name: d.name, quota: parseInt(d.quota), active: d.on === "1" });
