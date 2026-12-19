@@ -34,3 +34,8 @@ th{color:var(--muted);font-weight:500}
 .small{font-size:13px;color:var(--muted)}
 .disclaimer{margin-top:40px;font-size:13px;color:var(--muted)}
 @media print{body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff}.no-print{display:none}}
+.pinlist{margin:12px 0 4px}
+.pinrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pinrow:last-child{border-bottom:0}
+.pin{font:700 26px var(--display);letter-spacing:.12em;white-space:nowrap}
+.card{max-width:100%;overflow-wrap:anywhere}

@@ -8,9 +8,9 @@ export function renderResult(el, r, name) {
    <div class="code">${esc(r.code)}</div>
    <p class="small">Closes ${new Date(r.closeAt).toLocaleDateString()} · data deleted ${new Date(r.deleteAt).toLocaleDateString()}</p>
    <p><strong>Save or print this page now – the PINs are shown only once.</strong></p>
-   <table class="pins"><tr><th>Role</th><th>Who</th><th>PIN</th></tr>
-   ${roles.map((k) => `<tr><td>${esc(k)}</td><td class="small">${k === "HR" ? "Head Referee – dashboard" : k === "TD" ? "You (TD) – can close the event" : "Penalty box TO"}</td><td>${esc(r.pins[k])}</td></tr>`).join("")}
-   </table>
+   <div class="pinlist">
+   ${roles.map((k) => `<div class="pinrow"><div><strong>${esc(k === "HR" ? "Head Referee" : k === "TD" ? "TD" : k + " box")}</strong><div class="small">${k === "HR" ? "Dashboard – live penalties" : k === "TD" ? "You – can close the event" : "Penalty box TO"}</div></div><div class="pin">${esc(r.pins[k])}</div></div>`).join("")}
+   </div>
    <div class="actions no-print"><button onclick="window.print()">Print</button></div></div>
   <div class="grid">
    <div class="card"><strong>Penalty boxes</strong><p class="small">Scan, then enter the box PIN</p><div id="qrBox"></div><p class="small">${BASE}box.html?code=${esc(r.code)}</p></div>

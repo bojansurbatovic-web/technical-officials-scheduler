@@ -1,8 +1,9 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin – TriOfficial Online</title><meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="../../assets/img/triofficial-icon.png"><link rel="stylesheet" href="online.css?v=2"></head>
+<link rel="icon" href="../../assets/img/triofficial-icon.png"><link rel="stylesheet" href="online.css?v=3"></head>
 <body><div class="o-wrap" id="w" style="max-width:1100px"></div>
 <script type="module">
+import { renderResult } from "./result.js?v=3";
 import { HEAD, FOOT, $, esc, say, errText, db, auth, call, collection, onSnapshot, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "./fb.js";
 $("#w").innerHTML = HEAD + `<h1>Admin</h1><div id="main"></div><div class="msg" id="m"></div>` + FOOT;
 const main = $("#main"), M = $("#m");
@@ -27,7 +28,7 @@ function render(u) {
   <h2>Federation codes</h2>
   <div class="card"><table><thead><tr><th>Code</th><th>Federation</th><th>Used</th><th>Valid</th><th>Active</th><th></th></tr></thead><tbody id="ff"></tbody></table>
    <form id="fcf" class="row" style="margin-top:12px;align-items:end"><div><label>Code</label><input name="code" required placeholder="MNE-2027" style="text-transform:uppercase"></div><div><label>Federation</label><input name="name" required></div><div><label>Events</label><input name="quota" type="number" value="10" min="1" max="500"></div><div><button>Add / update</button></div></form></div>
-  <h2>Events</h2><div class="card"><table><thead><tr><th>Code</th><th>Event</th><th>Date</th><th>Via</th><th>TD</th><th>Status</th><th></th></tr></thead><tbody id="ev"></tbody></table></div>`;
+  <h2>Events</h2><div class="card"><table><thead><tr><th>Code</th><th>Event</th><th>Date</th><th>Via</th><th>TD</th><th>Status</th><th></th></tr></thead><tbody id="ev"></tbody></table></div><div id="pinsOut"></div>`;
   $("#so").onclick = () => signOut(auth);
   const err = (e) => say(M, errText(e) + " – is this the admin account?", "err");
   unsubs.push(onSnapshot(collection(db, "requests"), (q) => {
@@ -44,13 +45,16 @@ function render(u) {
   }, err));
   unsubs.push(onSnapshot(collection(db, "events"), (q) => {
     const ev = q.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    $("#ev").innerHTML = ev.map((e) => `<tr><td><strong>${esc(e.code)}</strong></td><td>${esc(e.name)}<br><span class="small">${esc(e.venue)}</span></td><td>${esc(e.date)}</td><td class="small">${esc(e.createdVia)}${e.federationId ? " · " + esc(e.federationId) : ""}</td><td class="small">${esc(e.tdEmail || "")}</td><td><span class="pill">${esc(e.status)}</span></td><td>${e.status === "open" ? `<button class="secondary" data-close="${e.id}">Close</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="small">No events</td></tr>`;
+    $("#ev").innerHTML = ev.map((e) => `<tr><td><strong>${esc(e.code)}</strong></td><td>${esc(e.name)}<br><span class="small">${esc(e.venue)}</span></td><td>${esc(e.date)}</td><td class="small">${esc(e.createdVia)}${e.federationId ? " · " + esc(e.federationId) : ""}</td><td class="small">${esc(e.tdEmail || "")}</td><td><span class="pill">${esc(e.status)}</span></td><td>${e.status === "open" ? `<button class="secondary" data-pins="${e.id}" style="padding:4px 9px;font-size:12px">New PINs</button> <button class="secondary" data-close="${e.id}" style="padding:4px 9px;font-size:12px">Close</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="small">No events</td></tr>`;
   }, err));
   main.onclick = async (e) => {
     const b = e.target.closest("button"); if (!b || !b.dataset) return; const d = b.dataset;
     try {
       if (d.ap) { b.disabled = true; const r = await call("adminDecide", { requestId: d.ap, approve: true });
         say(M, `Approved. ${r.mailed ? "Link e-mailed to the TD." : "E-mail NOT sent – send this link yourself:"} ${r.link} (valid until ${day(r.expiresAt)})`, r.mailed ? "good" : ""); }
+      if (d.pins && confirm("Make new PINs for this event? The old PINs stop working (phones already joined stay joined).")) {
+        b.disabled = true; const r = await call("adminResetPins", { eventId: d.pins });
+        renderResult($("#pinsOut"), r, r.name); $("#pinsOut").scrollIntoView({ behavior: "smooth" }); say(M, "New PINs below – send them to the TD.", "good"); b.disabled = false; }
       if (d.copy) { await navigator.clipboard.writeText(d.copy).catch(() => {}); say(M, "Link copied: " + d.copy, "good"); }
       if (d.rs) { b.disabled = true; say(M, "Sending…", "");
         const r = await call("adminResendLink", { requestId: d.rs });

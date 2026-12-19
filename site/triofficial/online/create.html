@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Create an online event – TriOfficial Online</title><meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="../../assets/img/triofficial-icon.png"><link rel="stylesheet" href="online.css?v=2">
+<link rel="icon" href="../../assets/img/triofficial-icon.png"><link rel="stylesheet" href="online.css?v=3">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
 <body><div class="o-wrap" id="w"></div>
 <script type="module">
 import { HEAD, FOOT, $, say, errText, ensureAnon, call, auth, waitAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, esc } from "./fb.js";
-import { renderResult } from "./result.js";
+import { renderResult } from "./result.js?v=3";
 const P = new URLSearchParams(location.search);
 const BOXES = ["Bike", "Run", "T1", "T2", "Other"];
 const boxField = (sel = ["Bike", "Run"]) => `<label>Penalty boxes</label><div class="boxes">${BOXES.map((b) => `<label><input type="checkbox" name="boxes" value="${b}" ${sel.includes(b) ? "checked" : ""}> ${b}</label>`).join("")}</div>`;
