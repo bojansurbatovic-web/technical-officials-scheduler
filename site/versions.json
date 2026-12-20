@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-16",
+  "updated": "2026-12-20",
   "about": "Newest version of each trisport.me app per platform. The apps read this file to show an 'Update available' banner. Update the entry when a release is live in its store.",
   "apps": {
     "trianatomy": {
@@ -24,9 +24,9 @@
         "url": "https://apps.apple.com/app/id6823983576"
       },
       "android": {
-        "version": "1.6.0",
-        "code": 111,
-        "url": "https://www.trisport.me/downloads/TriOfficial-1.6.0.apk"
+        "version": "1.7.0",
+        "code": 112,
+        "url": "https://www.trisport.me/downloads/TriOfficial-1.7.0.apk"
       },
       "windows": {
         "version": "1.6.0",
@@ -34,7 +34,7 @@
         "store": "ms-windows-store://pdp/?ProductId=9P8RXRGJ9SJW"
       },
       "ubuntu": {
-        "version": "1.6.0",
+        "version": "1.7.0",
         "url": "https://snapcraft.io/triofficial-race-officials",
         "snap": "triofficial-race-officials"
       }
