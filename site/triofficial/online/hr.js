@@ -1,5 +1,5 @@
-import { HEAD, FOOT, $, esc, say, errText, db, auth, call, collection, doc, onSnapshot, setDoc, Timestamp, fmtTime, mmss } from "./fb.js?v=4";
-import { joinFlow, leave } from "./join.js?v=4";
+import { HEAD, FOOT, $, esc, say, errText, db, auth, call, collection, doc, onSnapshot, setDoc, Timestamp, fmtTime, mmss } from "./fb.js?v=5";
+import { joinFlow, leave } from "./join.js?v=5";
 $("#w").innerHTML = HEAD + `<h1>Head Referee</h1><div id="main"></div>` + FOOT;
 const main = $("#main");
 const s = await joinFlow(main, "trioHr", (r) => r.role === "hr" || r.role === "td", "Join as Head Referee (HR PIN) or TD");

@@ -1,5 +1,5 @@
-import { HEAD, FOOT, $, esc, say, errText, db, auth, collection, doc, query, where, onSnapshot, setDoc, updateDoc, Timestamp, fmtTime, mmss } from "./fb.js?v=4";
-import { joinFlow, leave } from "./join.js?v=4";
+import { HEAD, FOOT, $, esc, say, errText, db, auth, collection, doc, query, where, onSnapshot, setDoc, updateDoc, Timestamp, fmtTime, mmss } from "./fb.js?v=5";
+import { joinFlow, leave } from "./join.js?v=5";
 const CODES = { D: "Dismount line", M: "Mount line", S: "Swim conduct", B: "Bike behaviour", E: "Equipment outside bin", L: "Littering", V: "Other violation", R: "Run behaviour" };
 const PRESETS = [10, 15, 20, 30, 60, 90, 120, 180, 300, 420];
 $("#w").innerHTML = HEAD + `<h1>Penalty box</h1><div id="main"></div>` + FOOT;

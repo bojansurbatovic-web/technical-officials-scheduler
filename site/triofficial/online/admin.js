@@ -1,5 +1,5 @@
-import { renderResult } from "./result.js?v=4";
-import { HEAD, FOOT, $, esc, say, errText, db, auth, call, collection, onSnapshot, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "./fb.js?v=4";
+import { renderResult } from "./result.js?v=5";
+import { HEAD, FOOT, $, esc, say, errText, db, auth, call, collection, onSnapshot, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "./fb.js?v=5";
 $("#w").innerHTML = HEAD + `<h1>Admin</h1><div id="main"></div><div class="msg" id="m"></div>` + FOOT;
 const main = $("#main"), M = $("#m");
 let unsubs = [];

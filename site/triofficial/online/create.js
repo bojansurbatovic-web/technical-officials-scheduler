@@ -1,5 +1,5 @@
-import { HEAD, FOOT, $, say, errText, ensureAnon, call, auth, waitAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, esc } from "./fb.js?v=4";
-import { renderResult } from "./result.js?v=4";
+import { HEAD, FOOT, $, say, errText, ensureAnon, call, auth, waitAuth, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, esc } from "./fb.js?v=5";
+import { renderResult } from "./result.js?v=5";
 const P = new URLSearchParams(location.search);
 const BOXES = ["Bike", "Run", "T1", "T2", "Other"];
 const boxField = (sel = ["Bike", "Run"]) => `<label>Penalty boxes</label><div class="boxes">${BOXES.map((b) => `<label><input type="checkbox" name="boxes" value="${b}" ${sel.includes(b) ? "checked" : ""}> ${b}</label>`).join("")}</div>`;

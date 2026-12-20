@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy – TriOfficial Online</title><meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; connect-src 'self' https://*.googleapis.com https://www.google.com/recaptcha/ https://europe-west1-triofficial-online.cloudfunctions.net https://www.gstatic.com; frame-src https://triofficial-online.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/; img-src 'self' data: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+
+<link rel="icon" href="../../assets/img/triofficial-icon.png"><link rel="stylesheet" href="online.css?v=5"></head>
+<body><div class="o-wrap">
+<div class="o-top"><img src="../../assets/img/triofficial-icon.png" alt=""><div><strong>TriOfficial Online</strong><br><a href="./">Penalty box online</a></div></div>
+<h1>Privacy – TriOfficial Online</h1>
+<p class="o-sub">Effective 20 December 2026. Applies to the optional online penalty box (these pages and the "Online – Head Referee live" section of the TriOfficial app).</p>
+<div class="card">
+<p><strong>The online penalty box is optional.</strong> Without it, the TriOfficial app works offline and sends nothing about you. Only when a TD opens an online event and a penalty box TO or the Head Referee joins it with the event code and a PIN is data stored online.</p>
+<h2>What is stored</h2>
+<ul>
+<li><strong>Event:</strong> name, venue, race date, penalty boxes, event code; PINs only as a one-way hash.</li>
+<li><strong>Penalties:</strong> athlete race number, penalty types and times, status (waiting, serving, served, not served, cancelled), the TO name typed in the box, an optional note, and the GPS position of the penalty box when a penalty is served (only if location is allowed on the phone).</li>
+<li><strong>TD request:</strong> TD name, e-mail address, role or federation, and the event details – used only to approve the request and send the creation link.</li>
+<li><strong>Technical:</strong> a random anonymous sign-in ID per device (no name, no phone number), counters against abuse (e.g. number of wrong PINs per device), and server logs kept by Google for up to 30 days.</li>
+</ul>
+<h2>Who can see it</h2>
+<ul>
+<li>Penalty box phones see and change only the penalties of their own box. The Head Referee and the TD of the event see all penalties of that event.</li>
+<li>The TD's e-mail address is visible only to the administrator, not to race devices.</li>
+<li>No advertising, no analytics, no tracking, no selling or sharing of data.</li>
+</ul>
+<h2>Where and how long</h2>
+<ul>
+<li>Data is stored in Google Firebase (Cloud Firestore and Cloud Functions) in the EU region europe-west1 (Belgium). E-mails are sent through the trisport.me mail server (GoDaddy).</li>
+<li>An event closes automatically the day after the race. <strong>All its data – penalties, notes, memberships – is deleted 30 days later.</strong> Anonymous sign-ins that are not used for 30 days are deleted by Firebase.</li>
+<li>Requests and the administrator's lists of trusted TDs and federation codes are kept while they are needed for the season.</li>
+</ul>
+<h2>Security</h2>
+<ul>
+<li>All connections use HTTPS. Access is controlled by Firebase security rules; event creation, joining and administration run on the server with checks, rate limits and App Check (Apple App Attest in the app, Google reCAPTCHA Enterprise on these pages – invisible, no puzzle).</li>
+</ul>
+<h2>Your choices</h2>
+<ul>
+<li>Leave the online event in the app at any time; penalties stay on your phone and new ones are no longer sent.</li>
+<li>To have an event or a request deleted earlier, ask the TD of the event or use the contact in the TriOfficial app (More › About).</li>
+</ul>
+</div>
+<p class="disclaimer">TriOfficial is an informational app. For the exact and current rules always consult World Triathlon (triathlon.org) and your event's Technical Delegate.</p>
+</div></body></html>

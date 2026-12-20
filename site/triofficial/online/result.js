@@ -1,5 +1,5 @@
 // Shows a newly created event: code, PINs and QR codes for joining (PINs are shown only once).
-import { esc } from "./fb.js?v=4";
+import { esc } from "./fb.js?v=5";
 const BASE = "https://www.trisport.me/triofficial/online/";
 export function renderResult(el, r, name) {
   const roles = Object.keys(r.pins);

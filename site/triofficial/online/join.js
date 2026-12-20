@@ -1,5 +1,5 @@
 // Joining an event with its code + role PIN; the session is kept on this device.
-import { $, esc, say, errText, ensureAnon, call, auth, waitAuth } from "./fb.js?v=4";
+import { $, esc, say, errText, ensureAnon, call, auth, waitAuth } from "./fb.js?v=5";
 export async function joinFlow(root, key, accept, title) {
   await waitAuth();
   const saved = JSON.parse(localStorage.getItem(key) || "null");

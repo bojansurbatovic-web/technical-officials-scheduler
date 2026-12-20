@@ -1,4 +1,4 @@
-import { HEAD, FOOT, $ } from "./fb.js?v=4";
+import { HEAD, FOOT, $ } from "./fb.js?v=5";
 $("#w").innerHTML = HEAD + `
 <h1>Penalty box online</h1>
 <p class="o-sub">Penalty box TOs record penalties on their phones; the Head Referee sees every box live. Events are opened only with approval.</p>

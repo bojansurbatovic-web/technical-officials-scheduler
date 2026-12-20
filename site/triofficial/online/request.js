@@ -1,4 +1,4 @@
-import { HEAD, FOOT, $, say, errText, ensureAnon, call } from "./fb.js?v=4";
+import { HEAD, FOOT, $, say, errText, ensureAnon, call } from "./fb.js?v=5";
 $("#w").innerHTML = HEAD + `
 <h1>Request an online event</h1>
 <p class="o-sub">After approval you get a one-time link by e-mail (valid 14 days) to create the event.</p>
