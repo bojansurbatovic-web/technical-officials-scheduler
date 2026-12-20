@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#080d17">
 <link rel="canonical" href="https://trisport.me/">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/site.css?v=2026112601">
+<link rel="stylesheet" href="assets/css/site.css?v=2026122001">
 <style id="bgv-critical">
 /* Kept inline so the video background is right even if a browser still has an older stylesheet cached */
 .bgv { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #080d17; }
@@ -256,9 +256,11 @@
           <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>WADA Prohibited List 2027: search by substance or medicine name (USA, EU and Montenegro)</li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>WBGT heat mode: flags and race decisions by World Triathlon rule 10.3, race-day log, calculator and forecast</li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Penalty box mode (new in 1.5): Bike, Run, T1, T2 or other box, penalty types, a timer for every athlete, alarm and the Penalty Box Form</li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Live penalty box (new in 1.7, optional): the Head Referee sees every penalty box live – waiting, serving with a countdown, served</li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Organiser (LOC) timeline as a Gantt chart, with the share of obligations already done shown in green</li>
           <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Educational only: the official Competition Rules always take precedence</li>
         </ul>
+        <p class="pb-note"><strong>Live penalty box – free, on request.</strong> The Live penalty box is available for events at the request of the event's Technical Delegate, and it is free. <a href="#contact" data-cf-about="Request online access – Live Penalty box">Request online access</a></p>
         <div class="chips"><span class="chip chip--live">App Store</span><span class="chip chip--live">Snap Store</span><span class="chip chip--live">Windows</span><span class="chip chip--live">Android APK</span><span class="chip">iPhone</span><span class="chip">Ubuntu</span><span class="chip">Free</span></div>
         <div class="app-actions">
           <a class="store-badge" data-store="triofficial" href="https://apps.apple.com/us/app/triofficial-race-officials/id6823983576" target="_blank" rel="noopener"><img alt="Download on the App Store" src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" height="50"></a>
@@ -511,7 +513,13 @@
             <option>TriAnatomy</option>
             <option>TriOfficial</option>
             <option>Technical Officials Scheduler</option>
+            <option>Request online access – Live Penalty box</option>
           </select>
+        </div>
+        <div class="pb-note" id="cf-pb-hint" hidden>
+          <strong>Live penalty box – free for events, on request of the Technical Delegate.</strong>
+          Please write the event name, race date, venue and the penalty boxes you need (Bike, Run, T1, T2 or other). After approval you receive a one-time link by e-mail to create the event, with the event code and a PIN for every box and for the Head Referee.
+          Technical Delegates can also use the <a href="triofficial/online/request.html">direct request form</a>.
         </div>
         <div class="field">
           <label for="cf-message">Message</label>
@@ -566,6 +574,6 @@
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="assets/js/site.js?v=2026112601"></script>
+<script src="assets/js/site.js?v=2026122001"></script>
 </body>
 </html>

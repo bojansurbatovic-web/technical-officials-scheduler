@@ -182,6 +182,25 @@ var CONTACT_ACCESS_KEY = "f91cfb0b-751b-4181-b5b7-963859a7450c";
   var openedAt = Date.now();
   function say(msg, kind) { status.textContent = msg; status.className = "contact-status" + (kind ? " " + kind : ""); }
 
+  /* "Request online access – Live Penalty box": show the hint and a message outline */
+  var about = form.elements.app, hint = document.getElementById("cf-pb-hint"), msg = form.elements.message;
+  var PB = "Request online access – Live Penalty box";
+  var PB_TEMPLATE = "Event name:\nRace date:\nVenue:\nPenalty boxes (Bike, Run, T1, T2, other):\nMy role (Technical Delegate):\n";
+  function aboutChanged() {
+    var on = about.value === PB;
+    if (hint) hint.hidden = !on;
+    if (on && !msg.value.trim()) msg.value = PB_TEMPLATE;
+    if (!on && msg.value === PB_TEMPLATE) msg.value = "";
+  }
+  about.addEventListener("change", aboutChanged);
+  function pick(v) { for (var i = 0; i < about.options.length; i++) if (about.options[i].text === v) { about.selectedIndex = i; aboutChanged(); return; } }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-cf-about]");
+    if (a) pick(a.getAttribute("data-cf-about"));
+  });
+  form.addEventListener("reset", function () { setTimeout(aboutChanged, 0); });
+  if (/[?&]about=penalty/.test(location.search)) pick(PB);
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var name = form.elements.name, email = form.elements.email, message = form.elements.message;

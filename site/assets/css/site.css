@@ -473,3 +473,12 @@ body.has-bgv { background: transparent; }
 .contact-status.err { color: var(--run); }
 @media (max-width: 1020px) { .contact { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 @media (max-width: 560px) { .contact-form { padding: 22px; } .contact-form .btn { width: 100%; } }
+
+/* Live penalty box note (TriOfficial card, TriOfficial page, contact form hint) */
+.pb-note { margin: 18px 0 0; padding: 14px 16px; border-left: 3px solid var(--green); border-radius: 12px; background: var(--bg-raised); color: var(--fg-soft); font-size: 14px; line-height: 1.55; }
+.pb-note strong { color: var(--fg); }
+.pb-note a { color: var(--green); font-weight: 600; white-space: nowrap; }
+.contact-form .pb-note { margin-top: 16px; }
+.pb-note[hidden] { display: none; }
+.contact-form .pb-note + .field { margin-top: 20px; }
+.sub-hero .pb-note, .store-row + .pb-note { max-width: 860px; }
