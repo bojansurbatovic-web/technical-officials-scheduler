@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-20",
+  "updated": "2026-12-23",
   "about": "Newest version of each trisport.me app per platform. The apps read this file to show an 'Update available' banner. Update the entry when a release is live in its store.",
   "apps": {
     "trianatomy": {
@@ -11,9 +11,9 @@
         "url": "https://apps.apple.com/app/id6829890027"
       },
       "android": {
-        "version": "1.4",
-        "code": 13006,
-        "url": "https://www.trisport.me/downloads/TriAnatomy-1.4.apk"
+        "version": "1.5",
+        "code": 15001,
+        "url": "https://www.trisport.me/downloads/TriAnatomy-1.5.apk"
       }
     },
     "triofficial": {
