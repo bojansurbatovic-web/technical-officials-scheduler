@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "about": "Newest version of each trisport.me app per platform. The apps read this file to show an 'Update available' banner. Update the entry when a release is live in its store.",
   "apps": {
     "trianatomy": {
@@ -47,7 +47,7 @@
         "url": "https://apps.apple.com/app/id6826201612"
       },
       "windows": {
-        "version": "1.3.2",
+        "version": "1.3.3",
         "url": "https://apps.microsoft.com/detail/9NZN56VGJ9QP",
         "store": "ms-windows-store://pdp/?ProductId=9NZN56VGJ9QP"
       },
