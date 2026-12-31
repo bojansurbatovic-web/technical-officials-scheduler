@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-29",
+  "updated": "2026-12-31",
   "about": "Newest version of each trisport.me app per platform. The apps read this file to show an 'Update available' banner. Update the entry when a release is live in its store.",
   "apps": {
     "trianatomy": {
@@ -70,7 +70,7 @@
       },
       "windows": {
         "version": "1.1.0",
-        "url": "https://github.com/bojansurbatovic-web/technical-officials-scheduler/releases/latest",
+        "url": "https://www.trisport.me/scheduler/support.html#windows",
         "store": "ms-windows-store://pdp/?ProductId=9NGDB0JJ5TZM"
       },
       "ubuntu": {

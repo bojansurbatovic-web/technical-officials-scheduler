@@ -200,6 +200,7 @@ var CONTACT_ACCESS_KEY = "f91cfb0b-751b-4181-b5b7-963859a7450c";
   });
   form.addEventListener("reset", function () { setTimeout(aboutChanged, 0); });
   if (/[?&]about=penalty/.test(location.search)) pick(PB);
+  if (/[?&]about=scheduler/.test(location.search)) pick("Technical Officials Scheduler");
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();

@@ -1347,7 +1347,7 @@ var WTP = (typeof WTP !== 'undefined') ? WTP : {};
         h('li', { text: Store.platform === 'windows' ? 'Ctrl+N – new event, Ctrl+O – open a plan file, Ctrl+E – export' :
           '⌘N – new event, ⌘O – open a plan file' + (Store.platform === 'macos' ? ', ⌘E – export' : '') }))),
       card('Open source', h('p', null, 'MIT licence. Source and the Ubuntu desktop version: ',
-        h('a', { href: 'https://github.com/bojansurbatovic-web/technical-officials-scheduler', on: { click: function (e) { e.preventDefault(); Store.openLink(e.currentTarget.href); } } }, 'github.com/bojansurbatovic-web/technical-officials-scheduler')))));
+        h('a', { href: 'https://www.trisport.me/scheduler/support.html#source', on: { click: function (e) { e.preventDefault(); Store.openLink(e.currentTarget.href); } } }, 'www.trisport.me/scheduler/support.html')))));
   };
 
   // ============================================================ commands, keys, start-up
